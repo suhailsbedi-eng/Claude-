@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f2f2f7">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Bedi Payroll">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
+<title>Bedi Creations Payroll</title>
+<style>
+:root{color-scheme:light dark;
+ --bg:#f2f2f7;--cell:#fff;--cell-hi:#e5e5ea;--label:#000;--label2:rgba(60,60,67,.73);--label3:rgba(60,60,67,.3);--sep:rgba(60,60,67,.29);
+ --fill:rgba(118,118,128,.12);--fill2:rgba(118,118,128,.2);
+ --acc:#0a7a52;--acc-text:#08714c;--acc-tint:rgba(10,122,82,.12);
+ --red:#d70015;--red-tint:rgba(255,59,48,.12);--orange:#b25000;--orange-tint:rgba(255,149,0,.14);--wa:#1a9e4b;--switch-off:#e9e9eb;
+ --glass:rgba(249,249,251,.72);--glass-b:rgba(0,0,0,.08);--shadow:0 8px 32px rgba(0,0,0,.12);
+ --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+ --ease:cubic-bezier(.32,.72,0,1);--spring:cubic-bezier(.2,.9,.25,1.12)}
+@media(prefers-color-scheme:dark){:root{
+ --bg:#000;--cell:#1c1c1e;--cell-hi:#2c2c2e;--label:#fff;--label2:rgba(235,235,245,.6);--label3:rgba(235,235,245,.3);--sep:rgba(84,84,88,.6);
+ --fill:rgba(118,118,128,.24);--fill2:rgba(118,118,128,.36);--acc:#1f9d6c;--acc-text:#3ccf8e;--acc-tint:rgba(48,209,88,.16);
+ --red:#ff6961;--red-tint:rgba(255,69,58,.18);--orange:#ffb340;--orange-tint:rgba(255,159,10,.18);--wa:#25b85a;--switch-off:#39393d;
+ --glass:rgba(28,28,30,.72);--glass-b:rgba(255,255,255,.1);--shadow:0 8px 32px rgba(0,0,0,.5)}}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--label);font:17px/1.3 var(--font);-webkit-font-smoothing:antialiased;overflow:hidden;overscroll-behavior:none}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px;border-radius:8px}
+
+#stage{position:fixed;inset:0;overflow:hidden}
+.page{position:absolute;inset:0;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;
+ padding-bottom:calc(110px + env(safe-area-inset-bottom));transition:transform .42s var(--ease),filter .42s var(--ease),opacity .25s ease;will-change:transform}
+.page.in{transform:translateX(100%)}
+.page.behind{transform:translateX(-28%);filter:brightness(.92)}
+.page.fade{opacity:0}
+.page.sub{box-shadow:-10px 0 30px rgba(0,0,0,.08)}
+.wrap{max-width:680px;margin:0 auto;padding:0 16px}
+
+.nav{position:sticky;top:0;z-index:5;height:calc(44px + env(safe-area-inset-top));padding-top:env(safe-area-inset-top);display:grid;grid-template-columns:1fr auto 1fr;align-items:center;
+ transition:background .2s,border-color .2s;border-bottom:.5px solid transparent}
+.page.scrolled .nav{background:var(--glass);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);border-color:var(--sep)}
+.nav .t{font-weight:600;font-size:17px;opacity:0;transform:translateY(6px);transition:opacity .2s,transform .25s var(--ease);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:56vw}
+.page.scrolled .nav .t,.nav .t.always{opacity:1;transform:none}
+.nav .l{justify-self:start;padding-left:8px}.nav .r{justify-self:end;padding-right:8px}
+.navbtn{min-height:44px;min-width:44px;display:flex;align-items:center;gap:2px;color:var(--acc-text);font-size:17px;padding:0 8px;border-radius:10px}
+.navbtn:active{opacity:.4}
+.lt{font-size:34px;font-weight:700;letter-spacing:-.02em;line-height:41px;margin:2px 0 2px;padding:0 4px}
+.sub-lt{color:var(--label2);font-size:15px;padding:0 4px 8px}
+
+.hdr{font-size:13px;color:var(--label2);text-transform:uppercase;padding:22px 16px 7px;letter-spacing:-.01em;display:flex;justify-content:space-between}
+.ftr{font-size:13px;color:var(--label2);padding:7px 16px 0;line-height:1.35}
+.group{background:var(--cell);border-radius:14px;overflow:hidden}
+.rowi{position:relative;display:flex;align-items:center;gap:12px;min-height:48px;padding:8px 16px;width:100%;text-align:left;background:var(--cell);transition:background .15s}
+.rowi+.rowi::before{content:"";position:absolute;top:0;right:0;left:16px;height:.5px;background:var(--sep)}
+.rowi.av+.rowi::before,.rowi+.rowi.av::before{left:66px}
+button.rowi:active{background:var(--cell-hi)}
+.rowi .main{flex:1;min-width:0}
+.rowi .ttl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rowi .st{font-size:15px;color:var(--label2);line-height:1.3;margin-top:1px}
+.rowi .val{color:var(--label2);text-align:right;white-space:nowrap}
+.rowi .chev{color:var(--label3);width:9px;height:15px;stroke-width:2.6}
+.rowi input{border:0;background:none;text-align:right;color:var(--label2);font-size:17px;padding:6px 0;outline:none;flex:1}
+.rowi input:focus{color:var(--label)}
+.rowi input::placeholder{color:var(--label3)}
+.avatar{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:600;font-size:15px;color:#fff;flex:none}
+.avatar.lg{width:64px;height:64px;font-size:24px;margin:0 auto}.avatar.xl{width:84px;height:84px;font-size:32px;margin:0 auto}
+.cap{display:inline-flex;align-items:center;height:24px;padding:0 9px;border-radius:12px;font-size:13px;font-weight:600;vertical-align:middle}
+.cap.red{background:var(--red-tint);color:var(--red)}.cap.gy{background:var(--fill);color:var(--label2)}
+.money{font-variant-numeric:tabular-nums;font-weight:600}
+
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:50px;border-radius:14px;font-weight:600;font-size:17px;transition:transform .15s var(--ease),opacity .15s}
+.btn:active{transform:scale(.97);opacity:.85}
+.btn:disabled{opacity:.45}
+.btn.pri{background:var(--acc);color:#fff}.btn.wa{background:var(--wa);color:#fff}.btn.plain{color:var(--acc-text);font-weight:400}.btn.del{background:var(--red-tint);color:var(--red)}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px}
+.tile{background:var(--cell);border-radius:16px;padding:14px 12px;text-align:left;min-height:100px;display:flex;flex-direction:column;justify-content:space-between;transition:transform .2s var(--ease)}
+.tile:active{transform:scale(.95)}
+.tile .ib{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:#fff}
+.tile b{font-size:15px;font-weight:600;display:block;margin-top:10px;line-height:1.2}
+.tile span{font-size:12px;color:var(--label2)}
+.acts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:16px}
+.act{background:var(--cell);border-radius:14px;min-height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--acc-text);font-size:12px;font-weight:500;transition:transform .2s var(--ease)}
+.act:active{transform:scale(.94)}.act:disabled{opacity:.4}
+
+.amount{text-align:center;padding:18px 0 6px}
+.amount .row{display:flex;align-items:center;justify-content:center;font-size:56px;font-weight:700;letter-spacing:-.02em;line-height:1.1}
+.amount .row span{color:var(--label3)}
+.amount input{border:0;background:none;outline:none;font:inherit;width:2ch;text-align:left;color:var(--label);caret-color:var(--acc);font-variant-numeric:tabular-nums}
+.amount input::placeholder{color:var(--label3)}
+.pills{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px 0 4px}
+.pill{min-height:36px;padding:0 14px;border-radius:18px;background:var(--fill);font-size:15px;font-weight:500;transition:transform .15s var(--ease),background .15s}
+.pill:active{transform:scale(.94);background:var(--fill2)}
+
+.seg{display:flex;padding:2px;border-radius:9px;background:var(--fill);position:relative}
+.seg button{flex:1;min-height:32px;font-size:13px;font-weight:500;border-radius:7px;position:relative;z-index:1}
+.seg .knob{position:absolute;top:2px;bottom:2px;left:2px;border-radius:7px;background:var(--cell);box-shadow:0 3px 8px rgba(0,0,0,.12),0 1px 1px rgba(0,0,0,.08);transition:left .3s var(--ease),width .3s var(--ease)}
+@media(prefers-color-scheme:dark){.seg .knob{background:#636366}}
+.switch{position:relative;width:51px;height:31px;border-radius:16px;background:var(--switch-off);transition:background .25s;flex:none}
+.switch::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 3px 8px rgba(0,0,0,.15),0 1px 1px rgba(0,0,0,.16);transition:transform .3s var(--spring)}
+.switch[aria-checked=true]{background:#34c759}.switch[aria-checked=true]::after{transform:translateX(20px)}
+
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;padding:12px}
+.cal .h{font-size:12px;color:var(--label2);text-align:center;font-weight:500;padding-bottom:2px}
+.day{aspect-ratio:1;max-height:46px;margin:0 auto;width:100%;border-radius:50%;display:grid;place-items:center;font-size:16px;font-weight:500;position:relative;transition:transform .2s var(--spring),background .2s}
+.day:active{transform:scale(.85)}
+.day.P{background:var(--acc-tint);color:var(--acc-text)}.day.A{background:var(--red);color:#fff}.day.O{color:var(--label3)}.day.N{background:var(--orange-tint);color:var(--orange)}.day.F{color:var(--label3);opacity:.6}
+.day.ts::after{content:"";position:absolute;bottom:3px;width:5px;height:5px;border-radius:50%;background:var(--acc)}
+.day.man::before{content:"";position:absolute;top:1px;right:1px;width:8px;height:8px;border-radius:50%;background:var(--orange);border:1.5px solid var(--cell)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;padding:0 16px 14px;font-size:13px;color:var(--label2)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.net{display:flex;justify-content:space-between;align-items:baseline;padding:16px}
+.net b{font-size:34px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.netcard{background:var(--cell);border-radius:14px;margin-top:22px}
+.bump{animation:bump .35s var(--spring)}
+@keyframes bump{40%{transform:scale(1.06)}}
+
+.tabbar{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 10px);transform:translateX(-50%);z-index:20;display:flex;padding:4px;border-radius:30px;width:min(94vw,440px);
+ background:var(--glass);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);border:.5px solid var(--glass-b);box-shadow:var(--shadow);transition:transform .4s var(--ease),opacity .3s}
+.tabbar.hidden{transform:translate(-50%,140%);opacity:0}
+.tab{flex:1;min-height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-radius:26px;color:var(--label2);font-size:10.5px;font-weight:600;transition:color .2s,background .3s var(--ease),transform .2s var(--ease)}
+.tab:active{transform:scale(.92)}
+.tab[aria-current=page]{color:var(--acc-text);background:var(--fill)}
+
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:30;opacity:0;transition:opacity .35s var(--ease)}
+.scrim.on{opacity:1}
+.sheet{position:fixed;left:0;right:0;bottom:0;margin:0 auto;max-width:680px;z-index:31;background:var(--bg);border-radius:14px 14px 0 0;max-height:94dvh;display:flex;flex-direction:column;
+ transform:translateY(100%);transition:transform .45s var(--ease);box-shadow:0 -4px 30px rgba(0,0,0,.15)}
+.sheet.on{transform:none}
+.sheet .grab{padding:6px 0 0;touch-action:none}
+.sheet .grab i{display:block;width:36px;height:5px;border-radius:3px;background:var(--label3);margin:0 auto}
+.sheet .sh{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;min-height:48px;padding:0 8px;touch-action:none}
+.sheet .sh b{font-size:17px;font-weight:600}
+.sheet .sb{overflow-y:auto;padding:0 16px calc(24px + env(safe-area-inset-bottom))}
+textarea.msg{width:100%;min-height:170px;border:0;background:var(--cell);border-radius:14px;padding:12px 16px;font-size:16px;line-height:1.4;resize:vertical;outline:none}
+
+.alert{position:fixed;inset:0;z-index:40;display:grid;place-items:center;background:rgba(0,0,0,.35);opacity:0;transition:opacity .2s}
+.alert.on{opacity:1}
+.alert .box{width:280px;border-radius:16px;background:rgba(242,242,247,.94);-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);text-align:center;overflow:hidden;transform:scale(1.15);transition:transform .35s var(--spring)}
+@media(prefers-color-scheme:dark){.alert .box{background:rgba(44,44,46,.94)}}
+.alert.on .box{transform:none}
+.alert .msg{padding:20px 16px 18px;font-size:15px}
+.alert .msg b{display:block;font-size:17px;margin-bottom:4px}
+.alert .bt{display:grid;grid-template-columns:1fr 1fr;border-top:.5px solid var(--sep)}
+.alert .bt button{min-height:46px;color:var(--acc-text);font-size:17px}
+.alert .bt button+button{border-left:.5px solid var(--sep);font-weight:600}
+.alert .bt button.d{color:var(--red)}
+.alert .bt button:active{background:var(--fill)}
+
+.hud{position:fixed;left:50%;top:42%;z-index:50;width:150px;height:150px;margin:-75px 0 0 -75px;border-radius:22px;background:var(--glass);-webkit-backdrop-filter:blur(30px);backdrop-filter:blur(30px);
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;font-weight:600;box-shadow:var(--shadow);animation:hud 1.3s var(--ease) forwards;pointer-events:none}
+.hud svg{width:56px;height:56px;stroke:var(--acc);stroke-width:2.5}
+.hud path{stroke-dasharray:40;stroke-dashoffset:40;animation:draw .45s .15s var(--ease) forwards}
+@keyframes hud{0%{opacity:0;transform:scale(.8)}15%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0;transform:scale(.95)}}
+@keyframes draw{to{stroke-dashoffset:0}}
+.banner{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 10px);z-index:50;transform:translate(-50%,-150%);background:var(--glass);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);
+ border:.5px solid var(--glass-b);box-shadow:var(--shadow);padding:12px 18px;border-radius:24px;font-size:15px;font-weight:500;max-width:92vw;transition:transform .45s var(--spring)}
+.banner.on{transform:translate(-50%,0)}
+
+.pinwrap{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:var(--bg)}
+.logo{width:72px;height:72px;border-radius:18px;background:linear-gradient(160deg,#16a06d,#0a6a47);display:grid;place-items:center;color:#fff;font-weight:700;font-size:26px;box-shadow:0 8px 24px rgba(10,122,82,.35);margin-bottom:16px}
+.dots{display:flex;gap:18px;margin:26px 0 34px}
+.dots i{width:13px;height:13px;border-radius:50%;border:1.5px solid var(--label);transition:background .15s,transform .2s var(--spring)}
+.dots i.f{background:var(--label);transform:scale(1.1)}
+.dots.shake{animation:shake .4s}
+@keyframes shake{20%,60%{transform:translateX(-10px)}40%,80%{transform:translateX(10px)}}
+.keys{display:grid;grid-template-columns:repeat(3,78px);gap:16px 24px}
+.key{width:78px;height:78px;border-radius:50%;background:var(--fill);font-size:32px;display:grid;place-items:center;transition:background .1s}
+.key:active{background:var(--fill2)}
+.key.ghost{background:none;font-size:22px}
+.spin{width:28px;height:28px;border-radius:50%;border:3px solid var(--fill2);border-top-color:var(--acc);animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.skel{height:48px;border-radius:14px;background:linear-gradient(90deg,var(--cell) 0,var(--cell-hi) 50%,var(--cell) 100%);background-size:200% 100%;animation:sk 1.2s infinite;margin-top:10px}
+@keyframes sk{to{background-position:-200% 0}}
+.search{display:flex;align-items:center;gap:6px;background:var(--fill);border-radius:10px;padding:0 8px;height:38px;margin:6px 0 4px;color:var(--label2)}
+.search input{border:0;background:none;outline:none;flex:1;font-size:17px;color:var(--label)}
+.warn{background:var(--orange-tint);color:var(--label);border-radius:14px;padding:12px 16px;font-size:15px;margin-top:12px}
+.empty{padding:28px 16px;text-align:center;color:var(--label2);font-size:15px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+@media(prefers-reduced-transparency:reduce){.tabbar,.page.scrolled .nav,.banner,.hud,.alert .box{background:var(--cell);backdrop-filter:none;-webkit-backdrop-filter:none}}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<nav class="tabbar hidden" id="tabbar" aria-label="Sections"></nav>
+<script>
+{
+const P={
+ home:'<path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9v11h13V9"/><path d="M10 20v-6h4v6"/>',
+ adv:'<circle cx="12" cy="12" r="9"/><path d="M12 7.5v9M7.5 12h9"/>',
+ pay:'<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.5v5M18 9.5v5"/>',
+ staff:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.6 6.5-5.6s5.7 2 6.5 5.6"/><circle cx="17" cy="9" r="2.6"/><path d="M17.5 14.2c2.2.3 3.6 1.9 4 4.3"/>',
+ hist:'<path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.5"/><path d="M3.5 3.5v5h5"/><path d="M12 7.5V12l3 2"/>',
+ msg:'<path d="M4 20l1.3-3.8A8.3 8.3 0 1 1 8.2 19z"/>',
+ edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
+ back:'<path d="M15 4l-8 8 8 8"/>',chev:'<path d="M1.5 1.5 7 7.5l-5.5 6"/>',plus:'<path d="M12 5v14M5 12h14"/>',
+ search:'<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/>',check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',copy:'<rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>'
+};
+const ic=(k,w=24)=>`<svg viewBox="0 0 24 24" width="${w}" height="${w}" aria-hidden="true">${P[k]}</svg>`;
+const chev=`<svg class="chev" viewBox="0 0 9 15" aria-hidden="true">${P.chev}</svg>`;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rs=n=>(n<0?'−':'')+'₹'+Math.abs(Math.round(Number(n)||0)).toLocaleString('en-IN');
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const MONF=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const dshow=s=>{if(!s)return'';const p=s.split('-');return +p[2]+' '+MON[+p[1]-1]+' '+p[0]};
+const dshort=s=>{if(!s)return'';const p=s.split('-');return +p[2]+' '+MON[+p[1]-1]};
+const ord=n=>n+((n%100>=11&&n%100<=13)?'th':({1:'st',2:'nd',3:'rd'}[n%10]||'th'));
+const COLORS=['#c96a00','#1f7fb8','#5856d6','#d11a48','#1a8a9c','#9440c0','#c2491d','#0a6fd6','#8a6a45','#2f7d32'];
+const avatar=(n,cls='')=>{let h=0;for(const c of n)h=(h*31+c.charCodeAt(0))>>>0;const ini=n.replace(/\b(ji|mam|di)\b/gi,'').trim().split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase();return `<div class="avatar ${cls}" style="background:${COLORS[h%COLORS.length]}">${esc(ini||'?')}</div>`};
+const blank=ic=>`<div class="avatar" style="background:var(--fill2);color:var(--label2)">${ic}</div>`;
+const haptic=()=>{try{navigator.vibrate&&navigator.vibrate(8)}catch(e){}};
+const $=(s,r=document)=>r.querySelector(s);
+const $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const stage=$('#stage'),tabbar=$('#tabbar');
+let D=null,USER='',TAB='home',STACK=[];
+
+const TK='bcpay_token';
+const tok=()=>{try{return localStorage.getItem(TK)||''}catch(e){return ''}};
+const API='https://script.google.com/macros/s/AKfycbzvwsKPEU1YGKmntHdUJZyi4BAPUYUTZViqevWfyJqnNVGBae0joQbfi57Zos6O4YOlrw/exec';
+function call(action,args){
+ return fetch(API,{method:'POST',body:JSON.stringify({action,args:{...(args||{}),_t:tok()}})})
+  .then(x=>{if(!x.ok)throw new Error('Server error '+x.status);return x.json()},()=>{throw new Error('No internet connection')})
+  .then(r=>{if(r&&r.ok){if(r.user)USER=r.user;return r.data}
+   if(r&&r.error==='LOGIN'){try{localStorage.removeItem(TK)}catch(e){}login();const e=new Error('LOGIN');e.quiet=true;throw e}
+   const e=new Error(r?r.error:'No answer');e.code=r&&r.error;e.email=r&&r.email;throw e});
+}
+let bt;function banner(t){let b=$('.banner');if(!b){b=document.createElement('div');b.className='banner';b.setAttribute('role','status');document.body.appendChild(b)}b.textContent=t;requestAnimationFrame(()=>b.classList.add('on'));clearTimeout(bt);bt=setTimeout(()=>b.classList.remove('on'),2600)}
+function hud(t){haptic();const h=document.createElement('div');h.className='hud';h.setAttribute('role','status');h.innerHTML=`<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>${esc(t)}`;document.body.appendChild(h);setTimeout(()=>h.remove(),1350)}
+function fail(e){banner(e&&e.message||String(e))}
+function busy(b,on){if(!b)return;b.disabled=on;if(on){b.dataset.t=b.innerHTML;b.innerHTML='<div class="spin" style="width:20px;height:20px;border-width:2.5px;border-top-color:currentColor"></div>'}else if(b.dataset.t)b.innerHTML=b.dataset.t}
+
+/* ---------- sign-in ---------- */
+function login(){
+ tabbar.classList.add('hidden');
+ let email='';try{email=localStorage.getItem('bcpay_email')||''}catch(e){}
+ const step1=()=>{
+  stage.innerHTML=`<div class="pinwrap" style="text-align:center"><div class="logo">BC</div><div style="font-size:22px;font-weight:600">Bedi Creations Payroll</div>
+  <div style="color:var(--label2);margin:8px 0 18px;max-width:320px;font-size:15px">Type your email. We'll send you a 6-digit code.<br>अपना ईमेल लिखें, कोड ईमेल पर आएगा।</div>
+  <div class="group" style="width:100%;max-width:340px"><label class="rowi"><input id="le" type="email" inputmode="email" autocomplete="email" autocapitalize="off" placeholder="name@gmail.com" value="${esc(email)}" style="text-align:left;color:var(--label)" aria-label="Email"></label></div>
+  <div id="lm" style="color:var(--red);font-size:14px;min-height:20px;margin-top:8px;max-width:320px"></div>
+  <button class="btn pri" style="max-width:340px;margin-top:6px" id="ls">Send Code</button></div>`;
+  const go=async()=>{const b=$('#ls');email=$('#le').value.trim().toLowerCase();if(!email){$('#lm').textContent='Type your email';return}
+   busy(b,true);$('#lm').textContent='';
+   try{await call('sendCode',{email});try{localStorage.setItem('bcpay_email',email)}catch(e){}step2()}
+   catch(e){busy(b,false);$('#lm').innerHTML=e.code==='NOT_LISTED'?`<b>${esc(email)}</b> is not allowed yet. Ask Suhail to add it.`:esc(e.message)}};
+  $('#ls').onclick=go;$('#le').onkeydown=e=>{if(e.key==='Enter')go()};
+ };
+ const step2=()=>{
+  stage.innerHTML=`<div class="pinwrap" style="text-align:center"><div class="logo">BC</div><div style="font-size:22px;font-weight:600">Enter Code</div>
+  <div style="color:var(--label2);margin:8px 0 18px;max-width:320px;font-size:15px">We emailed a code to <b style="color:var(--label)">${esc(email)}</b>. It can take a minute. Check Spam too.</div>
+  <div class="group" style="width:100%;max-width:340px"><label class="rowi"><input id="lc" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456" style="text-align:center;letter-spacing:8px;font-size:24px;color:var(--label)" aria-label="Code"></label></div>
+  <div id="lm" style="color:var(--red);font-size:14px;min-height:20px;margin-top:8px;max-width:320px"></div>
+  <button class="btn pri" style="max-width:340px;margin-top:6px" id="lv">Sign In</button>
+  <button class="btn plain" style="max-width:340px;margin-top:4px" id="lb">Use another email</button></div>`;
+  const c=$('#lc');c.focus();
+  const go=async()=>{const b=$('#lv'),code=c.value.replace(/\D/g,'');if(code.length!==6){$('#lm').textContent='Type the 6-digit code';return}
+   busy(b,true);$('#lm').textContent='';
+   try{const r=await call('verify',{email,code});try{localStorage.setItem(TK,r.token)}catch(e){}hud('Signed In');start()}
+   catch(e){busy(b,false);$('#lm').textContent=e.message}};
+  $('#lv').onclick=go;c.oninput=()=>{c.value=c.value.replace(/\D/g,'').slice(0,6);if(c.value.length===6)go()};
+  $('#lb').onclick=step1;
+ };
+ step1();
+}
+async function start(){
+ if(!tok()){login();return}
+ stage.innerHTML=`<div class="page"><div class="wrap" style="padding-top:calc(54px + env(safe-area-inset-top))"><div class="skel" style="height:40px;width:60%"></div><div class="skel" style="height:100px"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div></div></div>`;
+ try{D=await call('load');drawTabs();showTab(TAB,true)}catch(e){if(!e.quiet){stage.innerHTML=`<div class="pinwrap"><div class="warn">${esc(e.message)}</div><button class="btn pri" style="max-width:240px;margin-top:16px" id="re">Try Again</button></div>`;$('#re').onclick=start}}
+}
+async function reload(){D=await call('load');STACK.forEach(p=>p.draw())}
+
+/* ---------- navigation ---------- */
+const TABS=[['home','Home'],['adv','Advance'],['pay','Salary'],['staff','Staff'],['hist','History']];
+function drawTabs(){
+ tabbar.innerHTML=TABS.map(t=>`<button class="tab" data-t="${t[0]}" ${TAB===t[0]?'aria-current="page"':''}>${ic(t[0],25)}${t[1]}</button>`).join('');
+ tabbar.classList.remove('hidden');
+ $$('.tab',tabbar).forEach(b=>b.onclick=()=>{haptic();const t=b.dataset.t;
+  if(TAB===t){if(STACK.length>1){while(STACK.length>1)pop()}else STACK[0].el.scrollTo({top:0,behavior:'smooth'});return}
+  goTab(t)});
+}
+function goTab(t){TAB=t;drawTabs();showTab(t)}
+const ROOTS={home:vHome,adv:vAdv,pay:vPayList,staff:vStaff,hist:vHist};
+function makePage(title,body,opts={}){
+ const el=document.createElement('div');el.className='page'+(opts.sub?' sub':'');
+ const pg={el,title,opts,draw(){
+  const st=el.scrollTop;
+  el.innerHTML=`<div class="nav"><div class="l">${opts.back?`<button class="navbtn" data-back>${ic('back',22)}${esc(opts.back)}</button>`:''}</div><div class="t ${opts.small?'always':''}">${esc(title)}</div><div class="r">${opts.right||''}</div></div>
+   <div class="wrap">${opts.small?'':`<h1 class="lt">${esc(title)}</h1>`}<div class="body"></div></div>`;
+  body($('.body',el),pg);
+  const b=$('[data-back]',el);if(b)b.onclick=()=>pop();
+  if(opts.onRight&&$('.r button',el))$('.r button',el).onclick=opts.onRight;
+  el.scrollTop=st;
+ }};
+ el.addEventListener('scroll',()=>el.classList.toggle('scrolled',el.scrollTop>(opts.small?2:38)),{passive:true});
+ if(opts.back)edgeSwipe(el);
+ return pg;
+}
+function showTab(t,first){
+ const old=STACK.map(p=>p.el);STACK=[];
+ const pg=makePage(...ROOTS[t]());
+ pg.el.classList.add('fade');stage.appendChild(pg.el);pg.draw();STACK.push(pg);
+ requestAnimationFrame(()=>requestAnimationFrame(()=>pg.el.classList.remove('fade')));
+ setTimeout(()=>old.forEach(e=>e.remove()),first?0:260);
+}
+function push(title,body,opts={}){
+ haptic();
+ const prev=STACK[STACK.length-1];
+ const pg=makePage(title,body,{back:prev.title,sub:true,...opts});
+ pg.el.classList.add('in');stage.appendChild(pg.el);pg.draw();STACK.push(pg);
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{pg.el.classList.remove('in');prev.el.classList.add('behind')}));
+ return pg;
+}
+function pop(){
+ if(STACK.length<2)return;
+ const pg=STACK.pop(),prev=STACK[STACK.length-1];
+ pg.el.style.transform='';pg.el.classList.add('in');prev.el.style.transform='';prev.el.classList.remove('behind');
+ setTimeout(()=>pg.el.remove(),430);
+}
+function edgeSwipe(el){
+ let x0=null,dx=0,prev;
+ el.addEventListener('touchstart',e=>{const t=e.touches[0];if(t.clientX<28&&STACK.length>1&&STACK[STACK.length-1].el===el){x0=t.clientX;dx=0;prev=STACK[STACK.length-2].el;el.style.transition=prev.style.transition='none'}},{passive:true});
+ el.addEventListener('touchmove',e=>{if(x0===null)return;dx=Math.max(0,e.touches[0].clientX-x0);el.style.transform=`translateX(${dx}px)`;prev.style.transform=`translateX(${-28+28*dx/innerWidth}%)`},{passive:true});
+ el.addEventListener('touchend',()=>{if(x0===null)return;el.style.transition=prev.style.transition='';x0=null;
+  if(dx>innerWidth/3)pop();else{el.style.transform='';prev.style.transform=''}});
+}
+
+/* ---------- sheets + alerts ---------- */
+function sheet(title,body,opts={}){
+ haptic();
+ const scrim=document.createElement('div');scrim.className='scrim';
+ const sh=document.createElement('div');sh.className='sheet';sh.setAttribute('role','dialog');sh.setAttribute('aria-label',title);
+ sh.innerHTML=`<div class="grab"><i></i></div><div class="sh"><div><button class="navbtn" data-x>${esc(opts.cancel||'Cancel')}</button></div><b>${esc(title)}</b><div style="justify-self:end">${opts.right||''}</div></div><div class="sb"></div>`;
+ document.body.append(scrim,sh);
+ const close=()=>{sh.classList.remove('on');scrim.classList.remove('on');setTimeout(()=>{sh.remove();scrim.remove()},450)};
+ scrim.onclick=close;$('[data-x]',sh).onclick=close;
+ let y0=null,dy=0;
+ [$('.grab',sh),$('.sh',sh)].forEach(h=>{
+  h.addEventListener('touchstart',e=>{y0=e.touches[0].clientY;dy=0;sh.style.transition='none'},{passive:true});
+  h.addEventListener('touchmove',e=>{if(y0===null)return;dy=Math.max(0,e.touches[0].clientY-y0);sh.style.transform=`translateY(${dy}px)`},{passive:true});
+  h.addEventListener('touchend',()=>{sh.style.transition='';sh.style.transform='';if(dy>110)close();y0=null});
+ });
+ body($('.sb',sh),close,sh);
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{sh.classList.add('on');scrim.classList.add('on')}));
+ return close;
+}
+function ask(title,text,yesLabel,yes,danger){
+ haptic();
+ const a=document.createElement('div');a.className='alert';a.setAttribute('role','alertdialog');
+ a.innerHTML=`<div class="box"><div class="msg"><b>${esc(title)}</b>${esc(text)}</div><div class="bt"><button data-n>Cancel</button><button data-y class="${danger?'d':''}">${esc(yesLabel)}</button></div></div>`;
+ document.body.appendChild(a);requestAnimationFrame(()=>a.classList.add('on'));
+ const close=()=>{a.classList.remove('on');setTimeout(()=>a.remove(),200)};
+ $('[data-n]',a).onclick=close;$('[data-y]',a).onclick=()=>{close();yes()};
+}
+function seg(el,items,val,on){
+ el.innerHTML=`<div class="knob"></div>`+items.map(i=>`<button data-v="${i[0]}" aria-pressed="${i[0]===val}">${esc(i[1])}</button>`).join('');
+ const place=()=>{const b=$('[aria-pressed=true]',el),k=$('.knob',el);if(b){k.style.left=b.offsetLeft+'px';k.style.width=b.offsetWidth+'px'}};
+ $$('button',el).forEach(b=>b.onclick=()=>{haptic();$$('button',el).forEach(x=>x.setAttribute('aria-pressed',x===b));place();on(b.dataset.v)});
+ requestAnimationFrame(place);
+}
+
+const active=()=>D.staff.filter(s=>s.active);
+const person=n=>D.staff.find(s=>s.name===n);
+function personPicker(cur,onPick,withPay){
+ sheet('Choose Person',(b,close)=>{
+  const list=active().filter(s=>!withPay||s.payDay).sort((a,c)=>a.name.localeCompare(c.name));
+  b.innerHTML=`<div class="group" style="margin-top:6px">${list.map(s=>`<button class="rowi av" data-n="${esc(s.name)}">${avatar(s.name)}<div class="main"><div class="ttl">${esc(s.name)}</div><div class="st">${s.balance?'Advance '+rs(s.balance):'No advance'}</div></div>${s.name===cur?`<span style="color:var(--acc-text)">${ic('check',22)}</span>`:''}</button>`).join('')}</div>`;
+  $$('[data-n]',b).forEach(r=>r.onclick=()=>{haptic();onPick(r.dataset.n);close()});
+ });
+}
+
+/* ---------- Home ---------- */
+function vHome(){return['Payroll',(b)=>{
+ const due=active().filter(s=>s.due);
+ const soon=active().filter(s=>s.payDay&&!s.due&&s.daysToNext<=7).sort((a,c)=>a.daysToNext-c.daysToNext);
+ const owed=D.staff.filter(s=>s.balance>0).sort((a,c)=>c.balance-a.balance);
+ const tot=owed.reduce((a,s)=>a+s.balance,0);
+ b.innerHTML=`<div class="sub-lt">Namaste ${esc(USER)} · ${dshow(D.today)}</div>${window.PREVIEW?'<div class="warn" style="margin:0 0 6px">Preview with sample attendance. Changes reset when you reload.</div>':''}
+ <div class="tiles">
+  <button class="tile" data-go="adv"><div class="ib" style="background:#c96a00">${ic('adv',20)}</div><div><b>Give Advance</b><span>एडवांस दें</span></div></button>
+  <button class="tile" data-go="pay"><div class="ib" style="background:var(--acc)">${ic('pay',20)}</div><div><b>Pay Salary</b><span>सैलरी दें</span></div></button>
+  <button class="tile" data-go="msg"><div class="ib" style="background:var(--wa)">${ic('msg',20)}</div><div><b>WhatsApp</b><span>मैसेज भेजें</span></div></button>
+ </div>
+ <div class="hdr"><span>Salary Due · सैलरी बाकी</span></div>
+ <div class="group">${due.length?due.map(s=>`<button class="rowi av" data-pay="${esc(s.name)}">${avatar(s.name)}<div class="main"><div class="ttl">${esc(s.name)}</div><div class="st">Pay day ${dshort(s.lastPayDay)} · ${rs(s.salary)}</div></div><span class="cap red">Due</span>${chev}</button>`).join(''):`<div class="empty">Everyone is paid up.</div>`}</div>
+ <div class="hdr"><span>Next 7 Days</span></div>
+ <div class="group">${soon.length?soon.map(s=>`<button class="rowi av" data-who="${esc(s.name)}">${avatar(s.name)}<div class="main"><div class="ttl">${esc(s.name)}</div><div class="st">${rs(s.salary)}</div></div><div class="val">${s.daysToNext===0?'Today':s.daysToNext===1?'Tomorrow':dshort(s.nextPayDay)}</div>${chev}</button>`).join(''):`<div class="empty">No pay days this week.</div>`}</div>
+ <div class="hdr"><span>Advance Pending</span><span class="money" style="color:var(--label)">${rs(tot)}</span></div>
+ <div class="group">${owed.length?owed.map(s=>`<button class="rowi av" data-who="${esc(s.name)}">${avatar(s.name)}<div class="main"><div class="ttl">${esc(s.name)}</div></div><div class="val money" style="color:var(--label)">${rs(s.balance)}</div>${chev}</button>`).join(''):`<div class="empty">No advances pending.</div>`}</div>
+ <div class="ftr">Attendance from eTime, last pulled ${esc(D.pulled||'—')}. It refreshes daily around 12–1 PM.</div>`;
+ $$('[data-go]',b).forEach(x=>x.onclick=()=>{const g=x.dataset.go;if(g==='msg')waSheet({});else goTab(g)});
+ $$('[data-pay]',b).forEach(x=>x.onclick=()=>pushPay(x.dataset.pay));
+ $$('[data-who]',b).forEach(x=>x.onclick=()=>pushStaff(x.dataset.who));
+}]}
+
+/* ---------- Advance ---------- */
+let ADV={name:'',amount:'',date:'',note:''};
+function vAdv(){return['Advance',(b,pg)=>{
+ ADV.date=ADV.date||D.today;
+ const p=person(ADV.name);
+ b.innerHTML=`<div class="sub-lt">Give money in advance · एडवांस दें</div>
+ <div class="group"><button class="rowi av" id="ap">${p?avatar(p.name):blank(ic('staff',20))}<div class="main"><div class="ttl" style="${p?'':'color:var(--acc-text)'}">${p?esc(p.name):'Choose Person'}</div>${p?`<div class="st">Pending now ${rs(p.balance)}</div>`:''}</div>${chev}</button></div>
+ <div class="amount"><div class="row"><span>₹</span><input id="aa" inputmode="numeric" pattern="[0-9]*" placeholder="0" value="${esc(ADV.amount)}" aria-label="Amount"></div>
+ <div class="pills">${[500,1000,2000,5000].map(v=>`<button class="pill" data-v="${v}">${rs(v)}</button>`).join('')}</div></div>
+ <div class="group" style="margin-top:12px">
+  <label class="rowi"><div class="main">Date</div><input id="ad" type="date" value="${ADV.date}" style="flex:none"></label>
+  <label class="rowi"><div class="main" style="flex:none">Note</div><input id="ao" placeholder="Optional" value="${esc(ADV.note)}"></label></div>
+ <div style="margin-top:22px"><button class="btn pri" id="as">Give Advance</button></div>
+ <div style="margin-top:6px"><button class="btn plain" id="ar">Record Advance Returned in Cash</button></div>`;
+ const amt=$('#aa',b);
+ const fit=()=>{amt.style.width=Math.max(1,(amt.value||'0').length)+.3+'ch'};fit();
+ amt.oninput=()=>{amt.value=amt.value.replace(/\D/g,'').slice(0,7);ADV.amount=amt.value;fit()};
+ $('#ad',b).onchange=e=>ADV.date=e.target.value;$('#ao',b).oninput=e=>ADV.note=e.target.value;
+ $$('.pill',b).forEach(x=>x.onclick=()=>{haptic();amt.value=x.dataset.v;ADV.amount=x.dataset.v;fit();const r=amt.parentNode;r.classList.remove('bump');void r.offsetWidth;r.classList.add('bump')});
+ $('#ap',b).onclick=()=>personPicker(ADV.name,n=>{ADV.name=n;pg.draw()});
+ const save=async(type,btn)=>{
+  const name=ADV.name,amount=+ADV.amount;
+  if(!name){banner('Choose a person first');return}
+  if(!(amount>0)){banner('Type the amount');amt.focus();return}
+  busy(btn,true);
+  try{const r=await call('addAdvance',{name,amount,date:ADV.date,note:ADV.note,type});
+   const dt=ADV.date;ADV={name:'',amount:'',date:'',note:''};await reload();hud(type==='Cut from salary'?'Saved':'Advance Saved');
+   if(type!=='Cut from salary')setTimeout(()=>waSheet({name,kind:'adv',amount,date:dt,balance:r.balance}),800);
+  }catch(e){fail(e);busy(btn,false)}
+ };
+ $('#as',b).onclick=e=>save('Advance given',e.currentTarget);
+ $('#ar',b).onclick=e=>{const btn=e.currentTarget;if(!ADV.name||!(+ADV.amount>0)){banner('Choose a person and type the amount first');return}
+  ask('Advance Returned?',`${ADV.name} gave back ${rs(ADV.amount)} in cash. This lowers their pending advance.`,'Save',()=>save('Cut from salary',btn))};
+}]}
+
+/* ---------- Salary ---------- */
+function vPayList(){return['Salary',(b)=>{
+ const list=active().filter(s=>s.payDay).sort((a,c)=>(c.due-a.due)||a.daysToNext-c.daysToNext);
+ const noPay=active().filter(s=>!s.payDay);
+ b.innerHTML=`<div class="sub-lt">Choose who to pay · किसको सैलरी देनी है</div>
+ <div class="group">${list.map(s=>`<button class="rowi av" data-n="${esc(s.name)}">${avatar(s.name)}<div class="main"><div class="ttl">${esc(s.name)}</div><div class="st">${rs(s.salary)}${s.type==='Daily'?' / day':''} · pays on the ${ord(s.payDay)}</div></div>${s.due?'<span class="cap red">Due</span>':`<div class="val" style="font-size:15px">${s.daysToNext===0?'Today':s.daysToNext===1?'Tomorrow':'in '+s.daysToNext+' days'}</div>`}${chev}</button>`).join('')}</div>
+ ${noPay.length?`<div class="ftr">${noPay.map(s=>esc(s.name)).join(', ')} ${noPay.length>1?'have':'has'} no pay day yet. Set it on the Staff tab.</div>`:''}`;
+ $$('[data-n]',b).forEach(x=>x.onclick=()=>pushPay(x.dataset.n));
+}]}
+function pushPay(name){
+ const ctx={name,payDay:(person(name)||{}).lastPayDay,ot:true,extra:'',adv:'',note:'',paidOn:D.today,r:null};
+ const pg=push(name,(b,pg)=>drawPay(b,ctx,pg),{small:true});
+ ctx.reload=async()=>{try{ctx.r=await call('calcPay',{name,payDay:ctx.payDay});ctx.payDay=ctx.r.payDay;pg.draw()}catch(e){fail(e)}};
+ ctx.reload();
+}
+function calCells(r,daily){
+ const lead=(new Date(r.from+'T00:00:00').getDay()+6)%7;
+ return ['M','T','W','T','F','S','S'].map(d=>`<div class="h">${d}</div>`).join('')+'<div></div>'.repeat(lead)+
+  r.days.map(d=>`<button class="day ${d.kind} ${d.kind==='P'&&(d.day==='Thu'||d.day==='Sun')&&!daily?'ts':''} ${d.src==='Marked by hand'?'man':''}" data-d="${d.date}" aria-label="${dshow(d.date)}: ${({P:'present',A:'absent',O:'paid off',N:'no record',F:'not yet'})[d.kind]}">${+d.date.slice(8)}</button>`).join('');
+}
+function legend(r,daily){const nd=r.days.filter(d=>d.kind==='N').length;return `<div class="legend"><span><i style="background:var(--acc-tint);border:1px solid var(--acc)"></i>Here ${r.present}</span><span><i style="background:var(--red)"></i>Absent ${r.absent}</span><span><i style="background:var(--fill2)"></i>Monday off</span>${!daily?`<span><i style="background:var(--acc);width:6px;height:6px"></i>Thu/Sun</span>`:''}<span><i style="background:var(--orange);width:8px;height:8px"></i>Changed by hand</span>${nd?`<span><i style="background:var(--orange-tint);border:1px solid var(--orange)"></i>No record ${nd}</span>`:''}</div>`}
+function drawPay(b,ctx,pg){
+ const r=ctx.r;
+ if(!r){b.innerHTML=`<div style="display:grid;place-items:center;padding:80px 0"><div class="spin"></div><div style="color:var(--label2);margin-top:12px;font-size:15px">Reading attendance…</div></div>`;return}
+ const s=r.staff,daily=s.type==='Daily';
+ const cal=calCells(r,daily);
+ const gross=()=>r.base-r.absenceCut+(ctx.ot&&!daily?r.overtime:0)+(+ctx.extra||0);
+ b.innerHTML=`
+ <div style="text-align:center;padding:6px 0 4px">${avatar(s.name,'lg')}
+  <div style="font-size:22px;font-weight:700;margin-top:8px">${esc(s.name)}</div><div style="color:var(--label2);font-size:15px">${dshow(r.from)} – ${dshow(r.to)}</div></div>
+ <div class="group" style="margin-top:14px"><label class="rowi"><div class="main">Pay day</div><input type="date" id="pd" value="${r.payDay}" style="flex:none"></label></div>
+ ${r.already.length?`<div class="warn">Already paid ${rs(r.already[0].net)} on ${dshow(r.already[0].paidOn)} for this pay day. Saving again adds a second payment.</div>`:''}
+ <div class="hdr"><span>Attendance</span><span style="text-transform:none">Tap a day to change</span></div>
+ <div class="group"><div class="cal">${cal}</div>
+  ${legend(r,daily)}</div>
+ ${r.days.some(d=>d.kind==='N')?`<div class="ftr">Days with no eTime record are not cut. Tap one to mark it.</div>`:''}
+ <div class="hdr"><span>Salary · हिसाब</span></div>
+ <div class="group">
+  ${daily?`<div class="rowi"><div class="main">${r.present} days × ${rs(s.salary)}</div><div class="money">${rs(r.base)}</div></div>`:`
+  <div class="rowi"><div class="main">Monthly salary</div><div class="money">${rs(r.base)}</div></div>
+  <div class="rowi"><div class="main">Absent<div class="st">${r.absent} day${r.absent===1?'':'s'} × ${rs(r.dayRate)}</div></div><div class="money" style="color:${r.absenceCut?'var(--red)':'var(--label2)'}">${r.absenceCut?'−'+rs(r.absenceCut):rs(0)}</div></div>
+  <div class="rowi"><div class="main">Overtime<div class="st">${r.thuSun} Thu/Sun × ${rs(D.otRate)}${ctx.ot?'':' · already given'}</div></div><div class="money" style="margin-right:6px;${ctx.ot?'':'color:var(--label3);text-decoration:line-through'}">+${rs(r.overtime)}</div><button class="switch" role="switch" aria-label="Add overtime" aria-checked="${ctx.ot}" id="ots"></button></div>`}
+  <label class="rowi"><div class="main" style="flex:none">Extra + / −</div><input id="px" inputmode="text" placeholder="₹0" value="${esc(ctx.extra)}"></label>
+ </div>
+ <div class="hdr"><span>Advance Cut · एडवांस काटना</span><span style="text-transform:none">Pending ${rs(r.balance)}</span></div>
+ <div class="group"><label class="rowi"><div class="main" style="flex:none">Cut from advance</div><input id="pa" inputmode="numeric" placeholder="₹0" value="${esc(ctx.adv)}"></label></div>
+ ${r.balance>0?`<div class="pills" style="justify-content:flex-start;padding:0 4px">${[0,1000,2000,5000].filter(v=>v<=r.balance).map(v=>`<button class="pill" data-v="${v}">${rs(v)}</button>`).join('')}<button class="pill" data-v="${r.balance}">All ${rs(r.balance)}</button></div>`:''}
+ ${s.notes?`<div class="ftr">${esc(s.notes)}</div>`:''}
+ <div class="netcard"><div class="net"><span style="color:var(--label2)">To Pay · देना है</span><b id="pnet"></b></div></div>
+ <div class="group" style="margin-top:12px"><label class="rowi"><div class="main">Paid on</div><input type="date" id="pp" value="${ctx.paidOn}" style="flex:none"></label>
+  <label class="rowi"><div class="main" style="flex:none">Note</div><input id="pnote" placeholder="Optional" value="${esc(ctx.note)}"></label></div>
+ <div style="margin-top:22px"><button class="btn pri" id="psave">Mark as Paid</button></div>`;
+ const net=$('#pnet',b);
+ const upd=bump=>{const adv=+ctx.adv||0;net.textContent=rs(gross()-adv);net.style.color=adv>r.balance?'var(--red)':'';if(bump){net.classList.remove('bump');void net.offsetWidth;net.classList.add('bump')}};
+ upd();
+ $('#pd',b).onchange=e=>{ctx.payDay=e.target.value;ctx.r=null;pg.draw();ctx.reload()};
+ if($('#ots',b))$('#ots',b).onclick=()=>{haptic();ctx.ot=!ctx.ot;pg.draw();upd(true)};
+ $('#px',b).oninput=e=>{e.target.value=e.target.value.replace(/[^0-9\-]/g,'');ctx.extra=e.target.value;upd()};
+ $('#pa',b).oninput=e=>{e.target.value=e.target.value.replace(/\D/g,'');ctx.adv=e.target.value;upd()};
+ $('#pp',b).onchange=e=>ctx.paidOn=e.target.value;$('#pnote',b).oninput=e=>ctx.note=e.target.value;
+ $$('.pill',b).forEach(x=>x.onclick=()=>{haptic();ctx.adv=x.dataset.v;$('#pa',b).value=x.dataset.v;upd(true)});
+ $$('.day',b).forEach(x=>x.onclick=async()=>{
+  const d=r.days.find(y=>y.date===x.dataset.d);if(d.kind==='F'){banner('This day has not come yet');return}
+  haptic();
+  const next=d.src==='Marked by hand'?(d.kind==='P'?'A':''):(d.kind==='P'?'A':'P');
+  x.className='day '+(next||'N');x.style.opacity=.6;
+  try{await call('setDay',{name:s.name,date:d.date,status:next});ctx.r=await call('calcPay',{name:s.name,payDay:r.payDay});pg.draw();upd(true)}catch(e){fail(e);pg.draw()}
+ });
+ $('#psave',b).onclick=e=>{
+  const btn=e.currentTarget,adv=+ctx.adv||0,amt=gross()-adv;
+  if(adv>r.balance){banner('Advance cut is more than the pending advance');return}
+  ask('Mark as Paid?',`${rs(amt)} to ${s.name} for the ${dshort(r.payDay)} pay day.`,'Paid',async()=>{
+   busy(btn,true);
+   const p={name:s.name,payDay:r.payDay,paidOn:ctx.paidOn,from:r.from,to:r.to,salary:daily?r.base:s.salary,absent:r.absent,absenceCut:r.absenceCut,
+    thuSun:r.thuSun,overtime:ctx.ot&&!daily?r.overtime:0,extra:+ctx.extra||0,advCut:adv,net:amt,note:ctx.note,
+    absentDates:r.days.filter(d=>d.kind==='A').map(d=>dshort(d.date)).join(', ')};
+   try{const x=await call('savePay',p);await reload();hud('Paid');pop();
+    setTimeout(()=>waSheet({name:s.name,kind:'pay',pay:{...p,balance:x.balance}}),750);
+   }catch(er){fail(er);busy(btn,false)}
+  });
+ };
+}
+
+/* ---------- Staff ---------- */
+let Q='';
+function vStaff(){return['Staff',(b,pg)=>{
+ b.innerHTML=`<label class="search">${ic('search',18)}<input id="q" type="search" placeholder="Search" value="${esc(Q)}" aria-label="Search staff"></label><div id="sl"></div><div class="ftr">The amount on the right is advance still pending.</div>`;
+ const list=()=>{const l=D.staff.filter(s=>!Q||s.name.toLowerCase().includes(Q.toLowerCase())).sort((a,c)=>(c.active-a.active)||a.name.localeCompare(c.name));
+  $('#sl',b).innerHTML=`<div class="group" style="margin-top:12px">${l.map(s=>`<button class="rowi av" data-n="${esc(s.name)}">${avatar(s.name)}<div class="main"><div class="ttl">${esc(s.name)} ${s.active?'':'<span class="cap gy">Left</span>'}</div><div class="st">${s.salary?rs(s.salary)+(s.type==='Daily'?' / day':' / month'):'Salary not set'}${s.payDay?' · '+ord(s.payDay):''}</div></div>${s.balance?`<div class="val money" style="font-size:15px">${rs(s.balance)}</div>`:''}${chev}</button>`).join('')||'<div class="empty">No one found.</div>'}</div>`;
+  $$('[data-n]',b).forEach(x=>x.onclick=()=>pushStaff(x.dataset.n))};
+ list();$('#q',b).oninput=e=>{Q=e.target.value;list()};
+},{right:`<button class="navbtn" aria-label="Add staff">${ic('plus',24)}</button>`,onRight:()=>editStaff(null)}]}
+function pushStaff(name){
+ let hist=null,att=null;
+ const pg=push(name,(b)=>{
+  const s=person(name);if(!s){b.innerHTML='<div class="empty">Not found.</div>';return}
+  b.innerHTML=`<div style="text-align:center;padding:4px 0 0">${avatar(s.name,'xl')}<div style="font-size:26px;font-weight:700;margin-top:10px">${esc(s.name)} ${s.active?'':'<span class="cap gy">Left</span>'}</div>
+   <div style="color:var(--label2);font-size:15px">${s.salary?rs(s.salary)+(s.type==='Daily'?' per day':' per month'):'Salary not set'}${s.payDay?' · pays on the '+ord(s.payDay):''}</div></div>
+  <div class="acts"><button class="act" data-a="pay" ${s.payDay?'':'disabled'}>${ic('pay',22)}Pay</button><button class="act" data-a="adv">${ic('adv',22)}Advance</button><button class="act" data-a="msg" style="color:var(--wa)">${ic('msg',22)}Message</button><button class="act" data-a="edit">${ic('edit',22)}Edit</button></div>
+  <div class="group" style="margin-top:22px"><div class="rowi"><div class="main">Advance pending</div><div class="money" style="font-size:20px">${rs(s.balance)}</div></div>
+   <div class="rowi"><div class="main">WhatsApp</div><div class="val">${s.phone?esc(s.phone):'Not saved'}</div></div>
+   ${s.codes?`<div class="rowi"><div class="main">eTime code</div><div class="val">${esc(s.codes)}</div></div>`:''}</div>
+  ${s.notes?`<div class="ftr">${esc(s.notes)}</div>`:''}
+  ${s.payDay?`<div class="hdr"><span>Attendance${att?' · '+dshort(att.from)+' – '+dshort(att.to):''}</span>${att?`<span style="text-transform:none">Absent ${att.absent} so far</span>`:''}</div>
+  <div class="group">${att?`<div class="cal" id="scal">${calCells(att,s.type==='Daily')}</div>${legend(att,s.type==='Daily')}`:'<div class="empty"><div class="spin" style="margin:0 auto"></div></div>'}</div>
+  <div class="ftr">This pay month so far. Tap a day to change it. Tap Pay to work out the salary.</div>`:''}
+  <div class="hdr"><span>History</span></div><div id="dh">${hist?histRows(hist.advances,hist.payments,false):'<div class="group"><div class="empty"><div class="spin" style="margin:0 auto"></div></div></div>'}</div>`;
+  $$('[data-a]',b).forEach(x=>x.onclick=()=>{const a=x.dataset.a;if(a==='pay')pushPay(name);else if(a==='adv'){ADV.name=name;goTab('adv')}else if(a==='msg')waSheet({name});else editStaff(s)});
+  if(hist)bindHist(b,hist);
+  if(att)$$('#scal .day',b).forEach(x=>x.onclick=async()=>{
+   const d=att.days.find(y=>y.date===x.dataset.d);if(d.kind==='F'){banner('This day has not come yet');return}
+   haptic();const next=d.src==='Marked by hand'?(d.kind==='P'?'A':''):(d.kind==='P'?'A':'P');
+   x.className='day '+(next||'N');x.style.opacity=.6;
+   try{await call('setDay',{name,date:d.date,status:next});await loadAtt()}catch(e){fail(e);pg.draw()}
+  });
+ },{small:true});
+ const loadAtt=async()=>{const s=person(name);if(!s||!s.payDay)return;att=await call('calcPay',{name,payDay:s.nextPayDay});pg.draw()};
+ pg.refreshHist=()=>call('history',{name}).then(h=>{hist=h;pg.draw()}).catch(fail);
+ pg.refreshHist();loadAtt().catch(fail);
+}
+function editStaff(s){
+ const n=!s;s=s||{name:'',codes:'',type:'Monthly',salary:'',payDay:'',phone:'',active:true,notes:''};
+ let type=s.type,act=s.active;
+ sheet(n?'New Staff':'Edit Staff',(b,close,sh)=>{
+  b.innerHTML=`<div class="group" style="margin-top:8px">
+   <label class="rowi"><div class="main" style="flex:none">Name</div><input id="en" value="${esc(s.name)}" placeholder="Full name"></label>
+   <label class="rowi"><div class="main" style="flex:none">WhatsApp</div><input id="ew" type="tel" inputmode="tel" value="${esc(s.phone)}" placeholder="98xxx xxxxx"></label></div>
+  <div class="hdr"><span>Pay</span></div>
+  <div class="group"><div class="rowi"><div class="seg" id="et" style="flex:1"></div></div>
+   <label class="rowi"><div class="main" style="flex:none" id="esl">${type==='Daily'?'Per day ₹':'Per month ₹'}</div><input id="es" inputmode="numeric" value="${esc(s.salary)}" placeholder="0"></label>
+   <label class="rowi"><div class="main" style="flex:none">Pay day</div><input id="ep" inputmode="numeric" value="${esc(s.payDay||'')}" placeholder="1 to 31"></label></div>
+  <div class="hdr"><span>Other</span></div>
+  <div class="group"><label class="rowi"><div class="main" style="flex:none">eTime code</div><input id="ec" value="${esc(s.codes)}" placeholder="e.g. 0004"></label>
+   <label class="rowi"><div class="main" style="flex:none">Notes</div><input id="eo" value="${esc(s.notes)}" placeholder="Optional"></label>
+   <div class="rowi"><div class="main">Still working here</div><button class="switch" role="switch" aria-label="Still working here" aria-checked="${act}" id="ea"></button></div></div>`;
+  seg($('#et',b),[['Monthly','Monthly'],['Daily','Daily Wage']],type,v=>{type=v;$('#esl',b).textContent=v==='Daily'?'Per day ₹':'Per month ₹'});
+  $('#ea',b).onclick=e=>{haptic();act=!act;e.currentTarget.setAttribute('aria-checked',act)};
+  $('[data-save]',sh).onclick=async e=>{
+   const v=i=>$(i,b).value.trim();
+   if(!v('#en')){banner('Name is needed');return}
+   const btn=e.currentTarget;btn.disabled=true;
+   try{await call('saveStaff',{oldName:n?'':s.name,name:v('#en'),type,salary:v('#es'),payDay:v('#ep'),codes:v('#ec'),phone:v('#ew'),notes:v('#eo'),active:act});
+    close();await reload();hud('Saved')}catch(er){fail(er);btn.disabled=false}
+  };
+ },{right:'<button class="navbtn" data-save style="font-weight:600">Save</button>'});
+}
+
+/* ---------- History ---------- */
+let HF='all';
+function histItems(adv,pay){return[...adv.filter(a=>!a.payId).map(a=>({...a,k:'adv',d:a.date})),...pay.map(p=>({...p,k:'pay',d:p.paidOn}))].sort((a,c)=>a.d<c.d?1:a.d>c.d?-1:0)}
+function histRows(adv,pay,showName){
+ const items=histItems(adv,pay).filter(x=>!showName||HF==='all'||x.k===HF);
+ if(!items.length)return'<div class="group"><div class="empty">No entries yet.</div></div>';
+ let out='',last='';
+ items.forEach(x=>{const m=x.d?MONF[+x.d.slice(5,7)-1]+' '+x.d.slice(0,4):'';
+  if(m!==last){out+=(out?'</div><div class="hdr"><span>':'<div class="hdr" style="padding-top:6px"><span>')+esc(m)+'</span></div><div class="group">';last=m}
+  const given=x.type==='Advance given';
+  out+=x.k==='adv'?`<button class="rowi av" data-h="adv|${esc(x.id)}">${showName?avatar(x.name):`<div class="avatar" style="background:${given?'#c96a00':'var(--acc)'}">${ic(given?'adv':'check',20)}</div>`}<div class="main"><div class="ttl">${showName?esc(x.name):given?'Advance given':'Advance returned'}</div><div class="st">${dshort(x.date)}${showName?' · '+(given?'Advance':'Returned'):''}${x.note?' · '+esc(x.note):''}</div></div><div class="money" style="color:${given?'var(--orange)':'var(--acc-text)'}">${given?'+':'−'}${rs(x.amount)}</div>${chev}</button>`
+  :`<button class="rowi av" data-h="pay|${esc(x.id)}">${showName?avatar(x.name):`<div class="avatar" style="background:var(--acc)">${ic('pay',20)}</div>`}<div class="main"><div class="ttl">${showName?esc(x.name):'Salary paid'}</div><div class="st">${dshort(x.paidOn)} · for ${dshort(x.from)}–${dshort(x.to)}</div></div><div class="money">${x.net?rs(x.net):'—'}</div>${chev}</button>`});
+ return out+'</div>';
+}
+function bindHist(root,h){
+ const advs=h?h.advances:D.advances,pays=h?h.payments:D.payments;
+ $$('[data-h]',root).forEach(x=>x.onclick=()=>{
+  const [kind,id]=x.dataset.h.split('|');
+  const item=kind==='pay'?pays.find(p=>p.id===id):advs.find(a=>a.id===id);if(!item)return;
+  sheet(kind==='pay'?'Salary Paid':'Advance Entry',(b,close)=>{
+   const rows=kind==='pay'?[['Person',item.name],['Paid on',dshow(item.paidOn)],['Period',dshort(item.from)+' – '+dshort(item.to)],['Salary',rs(item.salary)],['Absent',item.absent+' day(s), −'+rs(item.absenceCut)],['Overtime','+'+rs(item.overtime)],...(item.extra?[['Extra',rs(item.extra)]]:[]),['Advance cut','−'+rs(item.advCut)],['Net paid',item.net?rs(item.net):'—'],...(item.note?[['Note',item.note]]:[]),['Entered by',item.by]]
+    :[['Person',item.name],['Date',dshow(item.date)],['Type',item.type==='Advance given'?'Advance given':'Advance returned'],['Amount',rs(item.amount)],...(item.note?[['Note',item.note]]:[]),['Entered by',item.by]];
+   b.innerHTML=`<div class="group" style="margin-top:8px">${rows.map(r=>`<div class="rowi"><div class="main" style="flex:none">${esc(r[0])}</div><div class="val" style="flex:1;white-space:normal">${esc(r[1])}</div></div>`).join('')}</div>
+   ${kind==='pay'?`<div style="margin-top:18px"><button class="btn wa" data-wa>${ic('msg',20)}Send on WhatsApp</button></div>`:''}
+   <div style="margin-top:10px"><button class="btn del" data-del>Delete Entry</button></div>
+   <div class="ftr">${kind==='pay'?'Deleting a salary also removes its advance cut.':'Delete only if this was entered by mistake.'}</div>`;
+   if($('[data-wa]',b))$('[data-wa]',b).onclick=()=>{close();const s=person(item.name);setTimeout(()=>waSheet({name:item.name,kind:'pay',pay:{...item,balance:s?s.balance:0}}),350)};
+   $('[data-del]',b).onclick=()=>ask('Delete Entry?','This cannot be undone.','Delete',async()=>{
+    try{await call('deleteEntry',{kind,id});close();await reload();STACK.forEach(p=>p.refreshHist&&p.refreshHist());hud('Deleted')}catch(e){fail(e)}},true);
+  },{cancel:'Done'});
+ });
+}
+function vHist(){return['History',(b)=>{
+ b.innerHTML=`<div class="seg" id="hf" style="margin:6px 0 4px"></div><div id="hl"></div><div class="ftr">Last 40 entries. Open a person on the Staff tab for their full history.</div>`;
+ const draw=()=>{$('#hl',b).innerHTML=histRows(D.advances,D.payments,true);bindHist(b)};
+ seg($('#hf',b),[['all','All'],['adv','Advances'],['pay','Salaries']],HF,v=>{HF=v;draw()});draw();
+}]}
+
+/* ---------- WhatsApp ---------- */
+function monthOf(p){const d=p.to||p.payDay;if(!d)return'';const x=d.split('-');return MONF[+x[1]-1]+' '+x[0]}
+function msgFor(o,s){
+ const nm=o.name||'';
+ if(o.kind==='adv')return `Namaste ${nm},\nAapko ${rs(o.amount)} advance diya gaya hai (${dshow(o.date)}).\nKul baaki advance: ${rs(o.balance)}. Ye salary se adjust hoga.\n- Bedi Creations`;
+ if(o.kind==='pay'){const p=o.pay;
+  return `Namaste ${nm},\nAapki ${monthOf(p)} ki salary ${rs(p.net)} de di gayi hai.\nSalary ${rs(p.salary)} | Absent cut −${rs(p.absenceCut)} | Overtime +${rs(p.overtime)}${p.extra?` | Extra ${p.extra>0?'+':'−'}${rs(Math.abs(p.extra))}`:''} | Advance cut −${rs(p.advCut)}\nBaaki advance: ${rs(p.balance)}\n- Bedi Creations`}
+ if(o.kind==='bal')return `Namaste ${nm},\nAapka baaki advance ${rs(s?s.balance:0)} hai.\n- Bedi Creations`;
+ return `Namaste ${nm},\n\n- Bedi Creations`;
+}
+function waNum(p){let d=String(p||'').replace(/\D/g,'');if(d.length===10)d='91'+d;if(d.length===11&&d[0]==='0')d='91'+d.slice(1);return d}
+function waSheet(o){
+ let name=o.name||'',kind=o.kind||'bal';
+ sheet('WhatsApp',(b)=>{
+  const kinds=[...(o.kind==='pay'?[['pay','Salary']]:[]),...(o.kind==='adv'?[['adv','Advance']]:[]),['bal','Balance'],['free','Own Text']];
+  const draw=()=>{
+   const s=person(name);
+   b.innerHTML=`<div class="group" style="margin-top:8px"><button class="rowi av" id="wn">${s?avatar(s.name):blank(ic('staff',20))}<div class="main"><div class="ttl" style="${s?'':'color:var(--acc-text)'}">${s?esc(s.name):'Choose Person'}</div></div>${chev}</button>
+    <label class="rowi"><div class="main" style="flex:none">Phone</div><input id="wp" type="tel" inputmode="tel" placeholder="WhatsApp number" value="${esc(s?s.phone:'')}"></label></div>
+    <div class="seg" id="wk" style="margin:16px 0 10px"></div>
+    <textarea class="msg" id="wt" aria-label="Message">${esc(msgFor({...o,name,kind},s))}</textarea>
+    <div style="margin-top:16px"><a class="btn wa" id="wl" target="_blank" rel="noopener" style="text-decoration:none">${ic('msg',20)}Open WhatsApp</a></div>
+    <div style="margin-top:6px"><button class="btn plain" id="wc">${ic('copy',18)}Copy Message</button></div>
+    <div class="ftr" style="text-align:center">WhatsApp opens with the message typed. Press send there.${s&&!s.phone?' No number saved yet: type it above and it is saved for next time.':''}</div>`;
+   const link=()=>{const n=waNum($('#wp',b).value);$('#wl',b).href=(n?'https://wa.me/'+n:'https://wa.me/')+'?text='+encodeURIComponent($('#wt',b).value)};
+   seg($('#wk',b),kinds,kind,v=>{kind=v;$('#wt',b).value=msgFor({...o,name,kind},person(name));link()});
+   $('#wt',b).oninput=link;$('#wp',b).oninput=link;link();
+   $('#wn',b).onclick=()=>personPicker(name,n=>{name=n;draw()});
+   $('#wl',b).onclick=()=>{haptic();const s=person(name),ph=$('#wp',b).value.trim();if(s&&waNum(ph)&&ph!==s.phone){s.phone=ph;call('saveStaff',{...s,oldName:s.name}).catch(()=>{})}};
+   $('#wc',b).onclick=async()=>{try{await navigator.clipboard.writeText($('#wt',b).value);hud('Copied')}catch(e){$('#wt',b).select();banner('Select the text and copy it')}};
+  };
+  draw();
+ },{cancel:'Done'});
+}
+
+start();
+}
+</script>
+</body>
+</html>
