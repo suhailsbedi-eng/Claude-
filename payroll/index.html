@@ -3,8 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
+<meta name="format-detection" content="telephone=no,date=no,address=no,email=no">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -26,22 +28,25 @@
  --red:#d70015;--red-tint:rgba(255,59,48,.12);--orange:#b25000;--orange-tint:rgba(255,149,0,.14);--wa:#14803b;--switch-off:#e9e9eb;
  --glass:rgba(249,249,251,.72);--glass-b:rgba(0,0,0,.08);--shadow:0 8px 32px rgba(0,0,0,.12);
  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
- --ease:cubic-bezier(.32,.72,0,1);--spring:cubic-bezier(.2,.9,.25,1.12)}
+ --ease:cubic-bezier(.32,.72,0,1);--spring:cubic-bezier(.2,.9,.25,1.12);--hair:1px}
+@media(min-resolution:2dppx){:root{--hair:.5px}} /* thin lines: half a point on a phone, but a full one on a PC, where half would vanish */
 @media(prefers-color-scheme:dark){:root{
  --bg:#000;--cell:#1c1c1e;--cell-hi:#2c2c2e;--label:#fff;--label2:rgba(235,235,245,.6);--label3:rgba(235,235,245,.3);--sep:rgba(84,84,88,.6);
  --fill:rgba(118,118,128,.24);--fill2:rgba(118,118,128,.36);--acc:#168257;--acc-text:#3ccf8e;--acc-tint:rgba(48,209,88,.16);
  --red:#ff6961;--red-tint:rgba(255,69,58,.18);--orange:#ffb340;--orange-tint:rgba(255,159,10,.18);--wa:#17813d;--switch-off:#39393d;
  --glass:rgba(28,28,30,.72);--glass-b:rgba(255,255,255,.1);--shadow:0 8px 32px rgba(0,0,0,.5)}}
-*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent;touch-action:manipulation} /* no zoom on a double tap; two fingers still zoom */
 html,body{margin:0;height:100%;background:var(--bg);color:var(--label);font:17px/1.3 var(--font);-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;overflow:hidden;overscroll-behavior:none;overflow-wrap:break-word}
-button,input,select,textarea{font:inherit;color:inherit}
+button,input,textarea{font:inherit;color:inherit}
+/* iPhone gives every field its own padding (half a letter on each side) and border, and a second magnifier for search */
+input,textarea{margin:0;padding:0;border:0;border-radius:0;background:none}
+input::-webkit-search-decoration{display:none}
 button{cursor:pointer;border:0;background:none;padding:0}
-button,a,label,input{touch-action:manipulation}
-button,.hdr{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button,a,.hdr,.nav,.sh{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px;border-radius:8px}
 
-#stage{position:fixed;inset:0;overflow:hidden}
+#stage{position:fixed;inset:0;overflow:hidden;background:var(--bg)}
 .page{position:absolute;inset:0;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;
  padding-bottom:calc(110px + env(safe-area-inset-bottom));transition:transform .42s var(--ease),opacity .25s ease;will-change:transform}
 .page.in{transform:translateX(100%)}
@@ -50,8 +55,8 @@ svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-lin
 .page.sub{box-shadow:-10px 0 30px rgba(0,0,0,.08)}
 .wrap{max-width:680px;margin:0 auto;padding:0 16px}
 
-.nav{position:sticky;top:0;z-index:5;height:calc(44px + env(safe-area-inset-top));padding-top:env(safe-area-inset-top);display:grid;grid-template-columns:1fr auto 1fr;align-items:center;
- transition:background .2s,border-color .2s;border-bottom:.5px solid transparent}
+.nav{position:sticky;top:0;z-index:5;height:calc(44px + env(safe-area-inset-top));padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);background:var(--bg);display:grid;grid-template-columns:1fr auto 1fr;align-items:center;
+ transition:background .2s,border-color .2s;border-bottom:var(--hair) solid transparent}
 .page.scrolled .nav{background:var(--glass);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);border-color:var(--sep)}
 .nav .t{font-weight:600;font-size:17px;opacity:0;transform:translateY(6px);transition:opacity .2s,transform .25s var(--ease);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:46vw}
 .page.past .nav .t{opacity:1;transform:none}
@@ -66,20 +71,22 @@ svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-lin
 .ftr{font-size:13px;color:var(--label2);padding:7px 16px 0;line-height:1.35}
 .group{background:var(--cell);border-radius:14px;overflow:hidden}
 .rowi{position:relative;display:flex;align-items:center;gap:12px;min-height:48px;padding:8px 16px;width:100%;text-align:left;background:var(--cell);transition:background .15s}
-.rowi+.rowi::before{content:"";position:absolute;top:0;right:0;left:16px;height:.5px;background:var(--sep)}
+.rowi+.rowi::before{content:"";position:absolute;top:0;right:0;left:16px;height:var(--hair);background:var(--sep)}
 .rowi.av+.rowi::before,.rowi+.rowi.av::before{left:66px}
 button.rowi:active{background:var(--cell-hi)}
 .rowi .main{flex:1;min-width:0}
-.rowi .ttl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rowi .ttl,.lines{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.lines{-webkit-line-clamp:3}
 .rowi .st{font-size:15px;color:var(--label2);line-height:1.3;margin-top:1px}
 .rowi .val{color:var(--label2);text-align:right;white-space:nowrap}
 .rowi .chev{color:var(--label3);width:9px;height:15px;stroke-width:2.6}
-.rowi input{border:0;background:none;text-align:right;color:var(--label);font-size:17px;padding:6px 0;outline:none;flex:1}
-.rowi input::placeholder{color:var(--label3)}
+.rowi input,.rowi textarea{text-align:right;color:var(--label);font-size:17px;padding:6px 0;outline:none;flex:1}
+.rowi textarea{display:block;resize:none;overflow:hidden}
+.rowi textarea.long{text-align:left}.rowi:has(.long){align-items:flex-start}.rowi:has(.long) .main{padding-top:6px}
+.rowi ::placeholder{color:var(--label3)}
 .rowi.date input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
 .rowi.date:has(:focus-visible){outline:3px solid var(--acc);outline-offset:-3px;border-radius:14px}
-.rowi .small,.rowi .two{font-size:14px}
-.two{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.rowi .small,.rowi .lines{font-size:14px}
 .avatar{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:600;font-size:15px;color:#fff;flex:none}
 .avatar.lg{width:64px;height:64px;font-size:24px;margin:0 auto}.avatar.xl{width:84px;height:84px;font-size:32px;margin:0 auto}
 .cap{display:inline-flex;align-items:center;height:24px;padding:0 9px;border-radius:12px;font-size:13px;font-weight:600;vertical-align:middle;white-space:nowrap}
@@ -100,12 +107,16 @@ button.rowi:active{background:var(--cell-hi)}
 .act{background:var(--cell);border-radius:14px;min-height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--acc-text);font-size:12px;font-weight:500;transition:transform .2s var(--ease)}
 .act:active{transform:scale(.94)}.act:disabled{opacity:.4}
 
-.amount{text-align:center;padding:18px 0 6px}
-.amount .row{display:flex;align-items:center;justify-content:center;font-size:56px;font-weight:700;letter-spacing:-.02em;line-height:1.1}
+.amount{text-align:center;padding:14px 0 6px}
+.amount .row{display:flex;align-items:center;justify-content:center;font-size:min(56px,14vw);font-weight:700;letter-spacing:-.02em;line-height:1.25}
 .amount .row span{color:var(--label3)}
-.amount input{border:0;background:none;outline:none;font:inherit;width:2ch;text-align:left;color:var(--label);caret-color:var(--acc);font-variant-numeric:tabular-nums}
+.amount .row:has(input:not(:placeholder-shown)) span{color:inherit}
+/* The hidden copy of the number (i) makes the field exactly as wide as what is typed */
+.amount label{position:relative;font-variant-numeric:tabular-nums}
+.amount i{font:inherit;visibility:hidden;white-space:pre;padding-right:.1em}
+.amount input{position:absolute;inset:0;width:100%;font:inherit;font-variant-numeric:inherit;letter-spacing:inherit;outline:none;caret-color:var(--acc)}
 .amount input::placeholder{color:var(--label3)}
-.pills{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px 0 4px}
+.pills{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:6px 0 4px}
 .pills.left{justify-content:flex-start;padding:0 4px}
 .pill{min-height:36px;padding:0 14px;border-radius:18px;background:var(--fill);font-size:15px;font-weight:500;transition:transform .15s var(--ease),background .15s}
 .pill:active{transform:scale(.94);background:var(--fill2)}
@@ -133,14 +144,14 @@ button.rowi:active{background:var(--cell-hi)}
 .day.man::before{content:"";position:absolute;top:1px;right:1px;width:8px;height:8px;border-radius:50%;background:var(--orange);border:1.5px solid var(--cell)}
 .legend{display:flex;gap:6px 14px;flex-wrap:wrap;padding:0 16px 14px;font-size:13px;color:var(--label2)}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
-.net{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:16px}
+.net{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 12px;padding:16px}
 .net b{white-space:nowrap;font-size:34px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .err{color:var(--red);font-size:15px;padding:0 16px 14px}.err:empty{display:none}
 .bump{animation:bump .35s var(--spring)}
 @keyframes bump{40%{transform:scale(1.06)}}
 
 .tabbar{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 10px);transform:translateX(-50%);z-index:20;display:flex;padding:4px;border-radius:30px;width:min(94vw,440px);
- background:var(--glass);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);border:.5px solid var(--glass-b);box-shadow:var(--shadow);transition:transform .4s var(--ease),opacity .3s}
+ background:var(--glass);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);border:var(--hair) solid var(--glass-b);box-shadow:var(--shadow);transition:transform .4s var(--ease),opacity .3s}
 .tabbar.hidden{transform:translate(-50%,140%);opacity:0;pointer-events:none}
 .tab{flex:1;min-height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-radius:26px;color:var(--label2);font-size:10.5px;font-weight:600;transition:color .2s,background .3s var(--ease),transform .2s var(--ease)}
 .tab:active{transform:scale(.92)}
@@ -166,9 +177,9 @@ textarea.msg{display:block;width:100%;min-height:130px;border:0;background:var(-
 .alert.on .box{transform:none}
 .alert .msg{padding:20px 16px 18px;font-size:15px}
 .alert .msg b{display:block;font-size:17px;margin-bottom:4px}
-.alert .bt{display:flex;border-top:.5px solid var(--sep)}
+.alert .bt{display:flex;border-top:var(--hair) solid var(--sep)}
 .alert .bt button{flex:1;min-height:46px;color:var(--acc-text);font-size:17px}
-.alert .bt button+button{border-left:.5px solid var(--sep);font-weight:600}
+.alert .bt button+button{border-left:var(--hair) solid var(--sep);font-weight:600}
 .alert .bt button.d{color:var(--red)}
 .alert .bt button:active{background:var(--fill)}
 
@@ -179,12 +190,12 @@ textarea.msg{display:block;width:100%;min-height:130px;border:0;background:var(-
 @keyframes hud{0%{opacity:0;transform:scale(.8)}15%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0;transform:scale(.95)}}
 @keyframes draw{to{stroke-dashoffset:0}}
 .banner{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 10px);z-index:50;transform:translate(-50%,-250%);background:var(--glass);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);
- border:.5px solid var(--glass-b);box-shadow:var(--shadow);padding:12px 18px;border-radius:24px;font-size:15px;font-weight:500;width:max-content;max-width:92vw;text-align:center;transition:transform .45s var(--spring);pointer-events:none}
+ border:var(--hair) solid var(--glass-b);box-shadow:var(--shadow);padding:12px 18px;border-radius:24px;font-size:15px;font-weight:500;width:max-content;max-width:92vw;text-align:center;transition:transform .45s var(--spring);pointer-events:none}
 .banner.on{transform:translate(-50%,0)}
 
-.first{position:absolute;inset:0;overflow-y:auto;display:flex;flex-direction:column;align-items:center;padding:24px;background:var(--bg);text-align:center}
+.first{position:absolute;inset:0;overflow-y:auto;display:flex;flex-direction:column;align-items:center;padding:calc(24px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom));background:var(--bg);text-align:center}
 .first::before,.first::after{content:"";flex:1}
-.first>*{max-width:340px}
+.first>*{max-width:340px;flex:none}
 .first h1{font-size:22px;font-weight:600;margin:0;text-wrap:balance}
 .first p{color:var(--label2);margin:8px 0 18px;font-size:15px}
 .first .group{width:100%}
@@ -197,7 +208,7 @@ textarea.msg{display:block;width:100%;min-height:130px;border:0;background:var(-
 .skel{height:48px;border-radius:14px;background:var(--cell);animation:sk 1.4s ease-in-out infinite;margin-top:10px}
 @keyframes sk{50%{opacity:.45}}
 .search{display:flex;align-items:center;gap:6px;background:var(--fill);border-radius:10px;padding:0 8px;height:38px;margin:6px 0 4px;color:var(--label2)}
-.search input{border:0;background:none;outline:none;flex:1;font-size:17px;color:var(--label)}
+.search input{outline:none;flex:1;font-size:17px;color:var(--label)}
 .note{background:var(--orange-tint);border-radius:14px;padding:12px 16px;font-size:15px;margin-top:12px}
 .note.paid{background:var(--acc-tint)}
 .note b{font-weight:600}
@@ -235,7 +246,7 @@ const chev='<svg class="chev" viewBox="0 0 9 15" aria-hidden="true"><path d="M1.
 const spin='<div class="spin" style="margin:0 auto"></div>';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const rs=n=>(n<0?'−':'')+'₹'+Math.abs(Math.round(Number(n)||0)).toLocaleString('en-IN');
-const signed=n=>(n<0?'−':'+')+rs(Math.abs(n));
+const signed=n=>(n<0?'−':n?'+':'')+rs(Math.abs(n)); // +₹500, −₹500 or ₹0
 const many=(n,w)=>n+' '+w+(n===1?'':'s');
 const ord=n=>n+((n%100>=11&&n%100<=13)?'th':({1:'st',2:'nd',3:'rd'}[n%10]||'th'));
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -332,7 +343,7 @@ function show(){
 }
 function redraw(){
  const a=document.activeElement;
- LATER=DOWN||(a&&a.tagName==='INPUT'&&stage.contains(a));
+ LATER=DOWN||(a&&a.matches('input,textarea')&&stage.contains(a));
  if(!LATER)STACK.forEach(p=>{if(!p.hold)p.draw()});
 }
 const settle=()=>setTimeout(()=>{if(LATER)redraw()},80);
@@ -348,6 +359,36 @@ function hud(t){haptic();hush();const h=document.createElement('div');h.classNam
 const fail=e=>{if(!e.quiet)banner(e.message)};
 function busy(b,on){if(on){b.dataset.t=b.innerHTML;b.innerHTML='<div class="spin"></div>'}else if(b.dataset.t)b.innerHTML=b.dataset.t;b.disabled=on}
 
+/* ---------- fields ---------- */
+const TYPED='autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done"'; // the phone must not change names and Hindi words
+const noteField=(id,v)=>`<textarea id="${id}" rows="1" ${TYPED} placeholder="Optional">${esc(v)}</textarea>`;
+const grow=t=>{t.style.height='auto';const h=t.scrollHeight;t.style.height=h+'px';t.classList.toggle('long',h>45)}; // taller with its text, so nothing is cut off
+const digits=s=>String(s).replace(/\D/g,'').replace(/^0+/,'');
+const money=(v,sign='₹')=>v===''?'':sign+Number(v).toLocaleString('en-IN');
+/* An amount: shows ₹15,000 while typing and hands over 15000 */
+function amountField(i,on,sign){
+ let was=digits(i.value);
+ i.oninput=e=>{
+  const after=i.value.slice(i.selectionStart).replace(/\D/g,'').length; // digits to the right of the cursor
+  let v=digits(i.value);
+  if(v===was&&e.inputType==='deleteContentBackward')v=v.slice(0,Math.max(0,v.length-after-1))+v.slice(v.length-after); // a comma was deleted: take the digit before it
+  if(v.length>7)v=e.inputType==='insertText'?was:v.slice(0,7);
+  was=v;i.value=money(v,sign);
+  let at=i.value.length;
+  for(let n=after;n>0&&at>0;)if(/\d/.test(i.value[--at]))n--;
+  i.setSelectionRange(at,at);
+  on(v);
+ };
+}
+// The blue key on the phone's keyboard closes it
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&e.target.matches('.rowi input,.rowi textarea,.search input')){e.preventDefault();e.target.blur()}});
+// iPhone: buttons react to a touch only if the page listens to touches
+document.addEventListener('touchstart',()=>{},{passive:true});
+// iPhone: the page slides up for the keyboard and does not always come back
+const slideBack=()=>{const v=window.visualViewport;if(!(v&&v.scale>1)&&!document.activeElement.matches('input,textarea'))scrollTo(0,0)};
+document.addEventListener('focusout',()=>setTimeout(slideBack,50));
+if(window.visualViewport)visualViewport.addEventListener('resize',slideBack);
+
 /* ---------- sign-in ---------- */
 function login(){
  STACK=[];while(OVER.length)OVER[OVER.length-1].close();
@@ -361,6 +402,7 @@ function login(){
   <div class="group" style="text-align:left"><div class="rowi"><span class="num">1</span><div class="main">Tap Share ${ic('share',20).replace('<svg','<svg style="vertical-align:-4px;color:var(--acc-text)"')}<div class="st">On some iPhones it is under •••</div></div></div>
   <div class="rowi"><span class="num">2</span><div class="main">Tap <b>Add to Home Screen</b></div></div>
   <div class="rowi"><span class="num">3</span><div class="main">Open <b>Bedi Payroll</b> from the new icon and sign in there</div></div></div>
+  <p style="margin:10px 0 0;font-size:13px">Not in the list? Open this page in Safari first.</p>
   <button class="btn plain" style="margin-top:14px" id="here">Sign In Here Instead</button>`);
   $('#here').onclick=askEmail;
  };
@@ -377,7 +419,7 @@ function login(){
  const send=async()=>{await call('sendCode',{email});mem.set('email',email);mem.set('code',JSON.stringify({email,at:Date.now()}))};
  const askCode=()=>{
   page(`<h1>Enter Code</h1><p>We emailed a code to <b style="color:var(--label)">${esc(email)}</b>. It can take a minute. Check Spam too.</p>
-  <div class="group"><label class="rowi"><input id="lc" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456" style="text-align:center;letter-spacing:8px;font-size:24px" aria-label="Code"></label></div>
+  <div class="group"><label class="rowi"><input id="lc" inputmode="numeric" autocomplete="one-time-code" placeholder="123456" style="text-align:center;letter-spacing:8px;padding-left:8px;font-size:24px" aria-label="Code"></label></div>
   <div class="bad" role="alert"></div><button class="btn pri" style="margin-top:6px" id="lv">Sign In</button>
   <button class="btn plain" style="margin-top:4px" id="lr">Send the Code Again</button><button class="btn plain" id="lb">Use Another Email</button>`);
   const c=$('#lc');c.focus();
@@ -561,7 +603,7 @@ function seg(el,items,val,on){
 const dateRow=(id,label,v)=>`<label class="rowi date"><div class="main">${label}</div><span>${dlong(v||D.today)}</span><input id="${id}" type="date" value="${v||D.today}" max="${D.today}"></label>`;
 function bindDate(b,id,on){
  const i=$('#'+id,b);
- i.onclick=()=>{try{i.showPicker()}catch(e){}};
+ if(!IOS)i.onclick=()=>{try{i.showPicker()}catch(e){}}; // iPhone opens it by itself
  i.onchange=()=>{
   if(i.value>D.today)banner(dshort(i.value)+' has not come yet');
   if(!i.value||i.value>D.today)i.value=D.today;
@@ -604,9 +646,10 @@ function patch(){
 }
 function tapDay(name,payDay,d){
  if(d.e==='F'&&!d.m){banner('This day has not come yet');return}
- if(d.off||(d.wd===1&&person(name).type!=='Daily')){banner('Monday is a paid day off. It does not change the salary.');return}
+ const daily=person(name).type==='Daily';
+ if(d.off||(d.wd===1&&!daily)){banner('Monday is a paid day off. It does not change the salary.');return}
  haptic();
- const o=d.e==='P'?['A','']:d.e==='A'?['P','']:['P','A',''];
+ const o=d.e==='P'?['A','']:d.e==='A'?['P','']:daily?['P','A','']:['A','P','']; // no record: the first tap is what changes the salary
  (MARKS[name]=MARKS[name]||{})[d.date]=o[(o.indexOf(d.m)+1)%o.length];
  show();
  if(!RUN[name])saveDays(name,payDay).catch(fail);
@@ -678,18 +721,18 @@ function vAdv(){return['Advance',(b,pg)=>{
  const p=person(ADV.name);
  b.innerHTML=`<div class="sub-lt">Give money in advance · एडवांस दें</div>
  <div class="group"><button class="rowi av" id="ap">${p?avatar(p.name):blank(ic('staff',20))}<div class="main"><div class="ttl" style="${p?'':'color:var(--acc-text)'}">${p?esc(p.name):'Choose Person'}</div>${p?`<div class="st">Pending now ${rs(p.balance)}</div>`:''}</div>${chev}</button></div>
- <div class="amount"><div class="row"><span>₹</span><input id="aa" inputmode="numeric" autocomplete="off" placeholder="0" value="${esc(ADV.amount)}" aria-label="Amount"></div>
+ <div class="amount"><div class="row"><span>₹</span><label><i aria-hidden="true"></i><input id="aa" inputmode="numeric" autocomplete="off" placeholder="0" value="${money(ADV.amount,'')}" aria-label="Amount"></label></div>
  <div class="pills">${[500,1000,2000,5000].map(v=>`<button class="pill" data-v="${v}">${rs(v)}</button>`).join('')}</div></div>
  <div class="group" style="margin-top:12px">
   ${dateRow('ad','Date',ADV.date)}
-  <label class="rowi"><div class="main" style="flex:none">Note</div><input id="ao" autocomplete="off" placeholder="Optional" value="${esc(ADV.note)}"></label></div>
+  <label class="rowi"><div class="main" style="flex:none">Note</div>${noteField('ao',ADV.note)}</label></div>
  <div style="margin-top:22px"><button class="btn pri" id="as">Give Advance</button></div>
  ${p&&!(p.balance>0)?'':'<div style="margin-top:6px"><button class="btn plain" id="ar">Record Advance Returned in Cash</button></div>'}`;
- const amt=$('#aa',b),fit=()=>{amt.style.width=Math.max(1,(amt.value||'0').length)+.3+'ch'};fit();
- amt.oninput=()=>{amt.value=ADV.amount=amt.value.replace(/\D/g,'').replace(/^0+/,'').slice(0,7);fit()};
+ const amt=$('#aa',b),fit=()=>{amt.previousElementSibling.textContent=amt.value||'0'};fit();
+ amountField(amt,v=>{ADV.amount=v;fit()},'');
  bindDate(b,'ad',v=>ADV.date=v);
- $('#ao',b).oninput=e=>ADV.note=e.target.value;
- $$('.pill',b).forEach(x=>x.onclick=()=>{haptic();amt.value=ADV.amount=x.dataset.v;fit();const r=amt.parentNode;r.classList.remove('bump');void r.offsetWidth;r.classList.add('bump')});
+ grow($('#ao',b));$('#ao',b).oninput=e=>{ADV.note=e.target.value;grow(e.target)};
+ $$('.pill',b).forEach(x=>x.onclick=()=>{haptic();ADV.amount=x.dataset.v;amt.value=money(ADV.amount,'');fit();const r=$('.amount .row',b);r.classList.remove('bump');void r.offsetWidth;r.classList.add('bump')});
  $('#ap',b).onclick=()=>personPicker(ADV.name,n=>{ADV.name=n;pg.draw()});
  const store=async(btn,back,again)=>{
   const{name,date,note,id}=ADV,amount=+ADV.amount;
@@ -733,14 +776,15 @@ function vPayList(){return['Salary',b=>{
 function pushPay(name,payDay){
  const s=person(name),blankForm=()=>({ot:true,minus:false,extra:'',adv:'',note:'',paidOn:'',id:newId(),err:''});
  const ctx={name,payDay:payDay||s.due[0]||(s.active?s.next:s.last),...blankForm()};
- const pg=push(name,(b,pg)=>drawPay(b,ctx,pg));
- pg.open=async()=>{ // asks for the sums when they did not come with the lists, for example for an older month
+ let pg;
+ ctx.open=async()=>{ // asks for the sums when they did not come with the lists, for example for an older month
   if(ctx.asking||calcOf(name,ctx.payDay))return;
   const d=ctx.payDay;ctx.asking=true;ctx.err='';
   try{OLDER[name+'|'+d]=await call('calcPay',{name,payDay:d})}catch(e){ctx.err=e.message}
   ctx.asking=false;
   if(!pg.hold)pg.draw();
  };
+ pg=push(name,(b,pg)=>drawPay(b,ctx,pg));
  pg.saved=()=>{if(!pg.hold)pg.draw()};
  ctx.move=n=>{haptic();ctx.payDay=moveMonth(ctx.payDay,person(name).payDay,n);Object.assign(ctx,blankForm());pg.draw()};
  freshen(20000);
@@ -755,7 +799,7 @@ function drawPay(b,ctx,pg){
  if(!r){
   b.innerHTML=head+`<div class="empty">${ctx.err?esc(ctx.err)+'<button class="btn plain" id="again">Try Again</button>':spin+'<div style="margin-top:12px">Reading attendance…</div>'}</div>`;
   step();
-  if(ctx.err)$('#again',b).onclick=()=>{ctx.err='';pg.draw()};else pg.open();
+  if(ctx.err)$('#again',b).onclick=()=>{ctx.err='';pg.draw()};else ctx.open();
   return;
  }
  const bal=Math.max(0,s.balance),paid=r.already[0],open=r.to>=D.today;
@@ -774,17 +818,17 @@ function drawPay(b,ctx,pg){
  <div class="group">
   ${c.daily?`<div class="rowi"><div class="main">Days here<div class="st">${many(c.present,'day')} × ${rs(c.rate)}</div></div><div class="money">${rs(c.base)}</div></div>`:`
   <div class="rowi"><div class="main">${r.moved?`Salary<div class="st">${many(c.days.length,'day')} × ${rs(c.rate)}</div>`:'Monthly salary'}</div><div class="money">${rs(c.base)}</div></div>
-  <div class="rowi"><div class="main">Absent<div class="st">${many(c.absent,'day')} × ${rs(c.rate)}</div></div><div class="money" style="color:${c.cut?'var(--red)':'var(--label2)'}">${c.cut?'−'+rs(c.cut):rs(0)}</div></div>
-  <div class="rowi"><div class="main">Overtime<div class="st">${c.thuSun} Thu/Sun × ${rs(D.otRate)}${ctx.ot?'':' · already given'}</div></div><div class="money" style="${ctx.ot?'':'color:var(--label2);text-decoration:line-through'}">+${rs(c.ot)}</div><button class="switch" role="switch" aria-label="Add overtime" aria-checked="${ctx.ot}" id="ots"></button></div>`}
-  <div class="rowi"><label class="main" for="px" style="flex:none">Extra</label><div class="seg pm" id="pm"></div><input id="px" inputmode="numeric" autocomplete="off" placeholder="₹0" value="${esc(ctx.extra)}"></div>
+  <div class="rowi"><div class="main">Absent<div class="st">${many(c.absent,'day')} × ${rs(c.rate)}</div></div><div class="money" style="color:${c.cut?'var(--red)':'var(--label2)'}">${signed(-c.cut)}</div></div>
+  <div class="rowi"><div class="main">Overtime<div class="st">${c.thuSun} Thu/Sun × ${rs(D.otRate)}${ctx.ot?'':' · already given'}</div></div><div class="money" style="${ctx.ot?'':'color:var(--label2);text-decoration:line-through'}">${signed(c.ot)}</div><button class="switch" role="switch" aria-label="Add overtime" aria-checked="${ctx.ot}" id="ots"></button></div>`}
+  <div class="rowi"><label class="main" for="px" style="flex:none">Extra</label><div class="seg pm" id="pm"></div><input id="px" inputmode="numeric" autocomplete="off" placeholder="₹0" value="${money(ctx.extra)}" aria-label="Extra amount"></div>
  </div>
  <div class="hdr"><span>Advance Cut · एडवांस काटना</span><span class="n">Pending ${rs(bal)}</span></div>
- ${bal?`<div class="group"><label class="rowi"><div class="main" style="flex:none">Cut from advance</div><input id="pa" inputmode="numeric" autocomplete="off" placeholder="₹0" value="${esc(ctx.adv)}"></label></div>
+ ${bal?`<div class="group"><label class="rowi"><div class="main" style="flex:none">Cut from advance</div><input id="pa" inputmode="numeric" autocomplete="off" placeholder="₹0" value="${money(ctx.adv)}"></label></div>
  <div class="pills left">${[0,1000,2000,5000,10000,15000].filter(v=>v<=most&&v!==bal).map(v=>`<button class="pill" data-v="${v}">${rs(v)}</button>`).join('')}${bal<=gross()?`<button class="pill" data-v="${bal}">All ${rs(bal)}</button>`:''}</div>`:'<div class="group"><div class="rowi"><div class="main" style="color:var(--label2)">No advance to cut</div></div></div>'}
  ${s.notes?`<div class="ftr">${esc(s.notes)}</div>`:''}
  <div class="group" style="margin-top:22px"><div class="net"><span style="color:var(--label2)">To Pay · देना है</span><b id="pnet"></b></div><div class="err" id="perr" role="status"></div></div>
  <div class="group" style="margin-top:12px">${dateRow('pp','Paid on',ctx.paidOn)}
-  <label class="rowi"><div class="main" style="flex:none">Note</div><input id="pnote" autocomplete="off" placeholder="Optional" value="${esc(ctx.note)}"></label></div>
+  <label class="rowi"><div class="main" style="flex:none">Note</div>${noteField('pnote',ctx.note)}</label></div>
  <div style="margin-top:22px"><button class="btn pri" id="psave">${paid?'Pay Again':'Mark as Paid'}</button></div>`;
  step();bindDays(b,c,s.name,d);
  const out=$('#pnet',b),total=()=>{out.textContent=rs(net());$('#perr',b).textContent=wrong();out.style.color=wrong()?'var(--red)':''};
@@ -792,12 +836,11 @@ function drawPay(b,ctx,pg){
  total();
  seg($('#pm',b),[['+','+','Add'],['-','−','Cut']],ctx.minus?'-':'+',v=>{ctx.minus=v==='-';total()});
  if($('#ots',b))$('#ots',b).onclick=()=>{haptic();ctx.ot=!ctx.ot;again()};
- const digits=(e,k)=>{e.target.value=ctx[k]=e.target.value.replace(/\D/g,'').replace(/^0+(?=.)/,'').slice(0,7);total()};
- $('#px',b).oninput=e=>digits(e,'extra');
- if(bal)$('#pa',b).oninput=e=>digits(e,'adv');
+ amountField($('#px',b),v=>{ctx.extra=v;total()});
+ if(bal)amountField($('#pa',b),v=>{ctx.adv=v;total()});
  $$('.pill',b).forEach(x=>x.onclick=()=>{haptic();ctx.adv=x.dataset.v;again()});
  bindDate(b,'pp',v=>ctx.paidOn=v);
- $('#pnote',b).oninput=e=>ctx.note=e.target.value;
+ grow($('#pnote',b));$('#pnote',b).oninput=e=>{ctx.note=e.target.value;grow(e.target)};
  $('#psave',b).onclick=e=>{
   if(wrong()){banner(wrong());return}
   const btn=e.currentTarget,p={name:s.name,payDay:d,from:r.from,paidOn:ctx.paidOn,ot:ctx.ot,extra:extra(),advCut:adv(),absent:c.absent,thuSun:c.thuSun,net:net(),note:ctx.note};
@@ -825,7 +868,7 @@ function drawPay(b,ctx,pg){
 /* ---------- Staff ---------- */
 let Q='';
 function vStaff(){return['Staff',b=>{
- b.innerHTML=`<label class="search">${ic('search',18)}<input id="q" type="search" autocomplete="off" placeholder="Search" value="${esc(Q)}" aria-label="Search staff"></label><div id="sl"></div><div class="ftr">The amount on the right is advance still pending.</div>`;
+ b.innerHTML=`<label class="search">${ic('search',18)}<input id="q" type="search" ${TYPED} autocapitalize="off" placeholder="Search" value="${esc(Q)}" aria-label="Search staff"></label><div id="sl"></div><div class="ftr">The amount on the right is advance still pending.</div>`;
  const list=()=>{
   const q=Q.trim().toLowerCase(),l=D.staff.filter(s=>s.name.toLowerCase().includes(q)).sort((a,c)=>(c.active-a.active)||a.name.localeCompare(c.name));
   $('#sl',b).innerHTML=`<div class="group" style="margin-top:12px">${l.map(s=>`<button class="rowi av" data-n="${esc(s.name)}">${avatar(s.name)}<div class="main"><div class="ttl">${esc(s.name)} ${s.active?'':'<span class="cap gy">Left</span>'}</div><div class="st">${s.off?'Not on the staff list':rate(s)+(s.payDay?' on the '+ord(s.payDay):'')}</div></div>${s.balance?`<div class="money" style="font-size:15px;color:var(--label2)">${rs(s.balance)}</div>`:''}${chev}</button>`).join('')||'<div class="empty">No one found.</div>'}</div>`;
@@ -861,24 +904,26 @@ function editStaff(s){
  let type=was.type,on=was.active;
  sheet(isNew?'New Staff':'Edit Staff',(b,close,sh)=>{
   b.innerHTML=`<div class="group" style="margin-top:8px">
-   <label class="rowi"><div class="main" style="flex:none">Name</div><input id="en" autocomplete="off" autocapitalize="words" value="${esc(was.name)}" placeholder="Full name"></label>
+   <label class="rowi"><div class="main" style="flex:none">Name</div><input id="en" ${TYPED} autocapitalize="words" value="${esc(was.name)}" placeholder="Full name"></label>
    <label class="rowi"><div class="main" style="flex:none">WhatsApp</div><input id="ew" type="tel" autocomplete="off" value="${esc(was.phone)}" placeholder="98xxx xxxxx"></label></div>
   <div class="hdr"><span>Pay</span></div>
   <div class="group"><div class="rowi"><div class="seg" id="et"></div></div>
-   <label class="rowi"><div class="main" style="flex:none" id="esl"></div><input id="es" inputmode="numeric" autocomplete="off" value="${esc(was.salary||'')}" placeholder="0"></label>
+   <label class="rowi"><div class="main" style="flex:none" id="esl"></div><input id="es" inputmode="numeric" autocomplete="off" value="${money(digits(was.salary||''))}" placeholder="₹0"></label>
    <label class="rowi"><div class="main" style="flex:none">Pay day of the month</div><input id="ep" inputmode="numeric" autocomplete="off" maxlength="2" value="${esc(was.payDay||'')}" placeholder="1 to 31"></label></div>
-  <div class="ftr">A new salary is used for every month that is not paid yet, also the running one.</div>
+  <div class="ftr">A new salary counts for every month that is not paid yet, including this one.</div>
   <div class="hdr"><span>Other</span></div>
-  <div class="group"><label class="rowi"><div class="main" style="flex:none">eTime code</div><input id="ec" autocomplete="off" value="${esc(was.codes)}" placeholder="e.g. 0004"></label>
-   <label class="rowi"><div class="main" style="flex:none">Notes</div><input id="eo" autocomplete="off" value="${esc(was.notes)}" placeholder="Optional"></label>
+  <div class="group"><label class="rowi"><div class="main" style="flex:none">eTime code</div><input id="ec" ${TYPED} autocapitalize="off" value="${esc(was.codes)}" placeholder="e.g. 0004"></label>
+   <label class="rowi"><div class="main" style="flex:none">Notes</div>${noteField('eo',was.notes)}</label>
    ${isNew?'':`<div class="rowi"><div class="main">Still working here</div><button class="switch" role="switch" aria-label="Still working here" aria-checked="${on}" id="ea"></button></div>`}</div>
   ${isNew?'<div class="ftr">Without the eTime code, attendance is not counted.</div>':''}`;
-  const word=()=>$('#esl',b).textContent=type==='Daily'?'Per day ₹':'Per month ₹';word();
+  const word=()=>$('#esl',b).textContent=type==='Daily'?'Per day':'Per month';word();
   seg($('#et',b),[['Monthly','Monthly'],['Daily','Daily Wage']],type,v=>{type=v;word()});
-  ['#es','#ep'].forEach(i=>$(i,b).oninput=e=>e.target.value=e.target.value.replace(/\D/g,'').slice(0,7));
+  amountField($('#es',b),()=>{});
+  $('#ep',b).oninput=e=>e.target.value=e.target.value.replace(/\D/g,'');
+  grow($('#eo',b));$('#eo',b).oninput=e=>grow(e.target);
   if(!isNew)$('#ea',b).onclick=e=>{haptic();on=!on;e.currentTarget.setAttribute('aria-checked',on)};
   $('[data-save]',sh).onclick=async e=>{
-   const v=i=>$(i,b).value.trim().replace(/\s+/g,' '),now={name:v('#en'),phone:v('#ew'),type,salary:v('#es'),payDay:v('#ep'),codes:v('#ec'),notes:v('#eo'),active:on};
+   const v=i=>$(i,b).value.trim().replace(/\s+/g,' '),now={name:v('#en'),phone:v('#ew'),type,salary:digits(v('#es')),payDay:v('#ep'),codes:v('#ec'),notes:v('#eo'),active:on};
    const same=n=>D.staff.some(x=>!x.off&&x.name!==(isNew?'':was.name)&&x.name.toLowerCase()===n.toLowerCase());
    const no=!now.name?'Name is needed':same(now.name)?now.name+' is already on the staff list':now.phone&&!waNum(now.phone)?'The WhatsApp number needs 10 digits':now.payDay&&!(+now.payDay>=1&&+now.payDay<=31)?'Pay day should be from 1 to 31':'';
    if(no){banner(no);return}
@@ -908,7 +953,7 @@ function histRows(h,showName){
   if(m!==last){out+=(last===null?'':'</div>')+`<div class="hdr" ${last===null?'style="padding-top:6px"':''}><span>${x.d?MONF[x.d.slice(5,7)-1]+' '+x.d.slice(0,4):'No date'}</span></div><div class="group">`;last=m}
   const face=(bg,i)=>showName?avatar(x.name):`<div class="avatar" style="background:${bg}">${ic(i,20)}</div>`;
   const more=x.k==='pay'?[x.absent?'Absent '+x.absent:'',x.advCut?'Advance cut '+rs(x.advCut):''].filter(Boolean).join('<br>'):'';
-  out+=x.k==='adv'?`<button class="rowi av" data-h="adv|${esc(x.id)}">${face(given?'#b85f00':'var(--acc)',given?'adv':'check')}<div class="main"><div class="ttl">${showName?esc(x.name):given?'Advance given':'Advance returned'}</div><div class="st two">${dshort(x.date)}${showName?' · '+(given?'Advance':'Returned'):''}${x.note?' · '+esc(x.note):''}</div></div><div class="money" style="color:${given?'var(--orange)':'var(--acc-text)'}">${given?'+':'−'}${rs(x.amount)}</div>${chev}</button>`
+  out+=x.k==='adv'?`<button class="rowi av" data-h="adv|${esc(x.id)}">${face(given?'#b85f00':'var(--acc)',given?'adv':'check')}<div class="main"><div class="ttl">${showName?esc(x.name):given?'Advance given':'Advance returned'}</div><div class="st lines">${dshort(x.date)}${showName?' · '+(given?'Advance':'Returned'):''}${x.note?' · '+esc(x.note):''}</div></div><div class="money" style="color:${given?'var(--orange)':'var(--acc-text)'}">${given?'+':'−'}${rs(x.amount)}</div>${chev}</button>`
   :`<button class="rowi av" data-h="pay|${esc(x.id)}">${face('var(--acc)','pay')}<div class="main"><div class="ttl">${showName?esc(x.name):'Salary paid'}</div><div class="st small">${dshort(x.paidOn)} · for ${dshort(x.from)}–${dshort(x.to)}${more?'<br>'+more:''}</div></div><div class="money">${netOf(x)}</div>${chev}</button>`;
  });
  return out+'</div>';
@@ -920,7 +965,7 @@ function bindHist(root,h){
   const[kind,id]=x.dataset.h.split('|'),pay=kind==='pay',item=(pay?h.payments:h.advances).find(p=>p.id===id);if(!item)return;
   sheet(pay?'Salary Paid':'Advance Entry',(b,close)=>{
    const rows=pay?[['Person',item.name],['Paid on',dlong(item.paidOn)],['For',dshort(item.from)+' – '+dlong(item.to)],['Salary',rs(item.salary)],
-     ...(settled(item)?[]:[['Absent',item.absent?many(item.absent,'day')+', −'+rs(item.absenceCut)+(item.absentDates?'\n'+item.absentDates:''):'None'],['Overtime','+'+rs(item.overtime)],...(item.extra?[['Extra',signed(item.extra)]]:[]),['Advance cut','−'+rs(item.advCut)]]),['Paid',netOf(item)]]
+     ...(settled(item)?[]:[['Absent',item.absent?many(item.absent,'day')+', '+signed(-item.absenceCut)+(item.absentDates?'\n'+item.absentDates:''):'None'],['Overtime',signed(item.overtime)],...(item.extra?[['Extra',signed(item.extra)]]:[]),['Advance cut',signed(-item.advCut)]]),['Paid',netOf(item)]]
     :[['Person',item.name],['Date',dlong(item.date)],['Type',item.type==='Advance given'?'Advance given':'Advance returned'],['Amount',rs(item.amount)]];
    if(item.note)rows.push(['Note',item.note]);
    b.innerHTML=`<div class="group" style="margin-top:8px">${rows.map(r=>`<div class="rowi"><div class="main" style="flex:none">${esc(r[0])}</div><div class="val" style="flex:1;white-space:pre-line">${esc(r[1])}</div></div>`).join('')}<div class="rowi"><div class="main" style="flex:none">Entered by</div><div class="val" style="flex:1;white-space:normal">${entered(item)}</div></div></div>
@@ -949,7 +994,7 @@ function monthOf(p){
 function msgFor(o,kind,s){
  const hello=`Namaste ${s?s.name:''},\n`,bye='\n- Bedi Creations',p=o.pay;
  if(kind==='adv')return `${hello}Aapko ${rs(o.amount)} advance diya gaya hai (${dlong(o.date)}).\nKul baaki advance: ${rs(o.balance)}. Ye salary se adjust hoga.${bye}`;
- if(kind==='pay')return `${hello}Aapki ${monthOf(p)} ki salary ${rs(p.net)} de di gayi hai.\nSalary ${rs(p.salary)} | Absent cut −${rs(p.absenceCut)} | Overtime +${rs(p.overtime)}${p.extra?' | Extra '+signed(p.extra):''} | Advance cut −${rs(p.advCut)}\nBaaki advance: ${rs(p.balance)}${bye}`;
+ if(kind==='pay')return `${hello}Aapki ${monthOf(p)} ki salary ${rs(p.net)} de di gayi hai.\nSalary ${rs(p.salary)} | Absent cut ${signed(-p.absenceCut)} | Overtime ${signed(p.overtime)}${p.extra?' | Extra '+signed(p.extra):''} | Advance cut ${signed(-p.advCut)}\nBaaki advance: ${rs(p.balance)}${bye}`;
  if(kind==='bal')return `${hello}Aapka baaki advance ${rs(s?s.balance:0)} hai.${bye}`;
  return hello+'\n'+bye.trim();
 }
@@ -969,13 +1014,13 @@ function waSheet(o){
    b.innerHTML=`<div class="group" style="margin-top:8px">${fixed?`<div class="rowi av">${who}</div>`:`<button class="rowi av" id="wn">${who}${chev}</button>`}
     <label class="rowi"><div class="main" style="flex:none">Phone</div><input id="wp" type="tel" autocomplete="off" placeholder="WhatsApp number" value="${esc(s?s.phone:'')}"></label></div>
     <div class="seg" id="wk" style="margin:16px 0 10px"></div>
-    <textarea class="msg" id="wt" aria-label="Message">${esc(msgFor(o,kind,s))}</textarea>
+    <textarea class="msg" id="wt" autocorrect="off" spellcheck="false" aria-label="Message">${esc(msgFor(o,kind,s))}</textarea>
     <div style="margin-top:16px"><a class="btn wa" id="wl" target="_blank" rel="noopener">${ic('msg',20)}Open WhatsApp</a></div>
     <div style="margin-top:6px"><button class="btn plain" id="wc">${ic('copy',18)}Copy Message</button></div>
     <div class="ftr" style="text-align:center" id="wf"></div>`;
    const box=$('#wt',b),typed=()=>$('#wp',b).value.trim();
    const link=()=>{const n=waNum(typed());
-    box.style.height='auto';box.style.height=box.scrollHeight+'px'; // the whole message stays visible
+    grow(box);
     $('#wl',b).href='https://wa.me/'+n+'?text='+encodeURIComponent(box.value);
     $('#wf',b).textContent=n?'WhatsApp opens with the message typed. Press send there.'+(s&&typed()!==s.phone?' The new number is saved for next time.':''):typed()?'This number is not complete. It needs 10 digits.':'No number saved. Type it above, or choose the contact in WhatsApp.'};
    seg($('#wk',b),kinds,kind,v=>{kind=v;box.value=msgFor(o,kind,person(name));link()});
