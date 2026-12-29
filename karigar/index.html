@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="format-detection" content="telephone=no,date=no,address=no,email=no">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Parchis">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="preconnect" href="https://script.google.com" crossorigin>
+<link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
+<title>Karigar Pendings</title>
+<style>
+:root{color-scheme:light dark;
+ --bg:#f2f2f7;--cell:#fff;--cell-hi:#e5e5ea;--label:#000;--label2:rgba(60,60,67,.73);--label3:rgba(60,60,67,.3);--sep:rgba(60,60,67,.29);
+ --fill:rgba(118,118,128,.12);--fill2:rgba(118,118,128,.2);
+ --acc:#0066d6;--acc-text:#0060c9;--acc-tint:rgba(0,102,214,.11);
+ --red:#d70015;--red-tint:rgba(255,59,48,.12);--orange:#b25000;--orange-tint:rgba(255,149,0,.14);--wa:#14803b;--switch-off:#e9e9eb;
+ --glass:rgba(249,249,251,.72);--glass-b:rgba(0,0,0,.08);--shadow:0 8px 32px rgba(0,0,0,.12);
+ --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+ --ease:cubic-bezier(.32,.72,0,1);--spring:cubic-bezier(.2,.9,.25,1.12);--hair:1px}
+@media(min-resolution:2dppx){:root{--hair:.5px}} /* thin lines: half a point on a phone, but a full one on a PC, where half would vanish */
+@media(prefers-color-scheme:dark){:root{
+ --bg:#000;--cell:#1c1c1e;--cell-hi:#2c2c2e;--label:#fff;--label2:rgba(235,235,245,.6);--label3:rgba(235,235,245,.3);--sep:rgba(84,84,88,.6);
+ --fill:rgba(118,118,128,.24);--fill2:rgba(118,118,128,.36);--acc:#0a70e0;--acc-text:#4aa3ff;--acc-tint:rgba(10,132,255,.2);
+ --red:#ff6961;--red-tint:rgba(255,69,58,.18);--orange:#ffb340;--orange-tint:rgba(255,159,10,.18);--wa:#17813d;--switch-off:#39393d;
+ --glass:rgba(28,28,30,.72);--glass-b:rgba(255,255,255,.1);--shadow:0 8px 32px rgba(0,0,0,.5)}}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent;touch-action:manipulation} /* no zoom on a double tap; two fingers still zoom */
+html,body{margin:0;height:100%;background:var(--bg);color:var(--label);font:17px/1.3 var(--font);-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;overflow:hidden;overscroll-behavior:none;overflow-wrap:break-word}
+button,input,textarea{font:inherit;color:inherit}
+/* iPhone gives every field its own padding (half a letter on each side) and border, and a second magnifier for search */
+input,textarea{margin:0;padding:0;border:0;border-radius:0;background:none}
+input::-webkit-search-decoration{display:none}
+button{cursor:pointer;border:0;background:none;padding:0}
+button,a,.hdr,.nav,.sh{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px;border-radius:8px}
+
+#stage{position:fixed;inset:0;overflow:hidden;background:var(--bg)}
+.page{position:absolute;inset:0;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;
+ padding-bottom:calc(110px + env(safe-area-inset-bottom));transition:transform .42s var(--ease),opacity .25s ease;will-change:transform}
+.page.in{transform:translateX(100%)}
+.page.behind{transform:translateX(-28%)}
+.page.fade{opacity:0}
+.page.sub{box-shadow:-10px 0 30px rgba(0,0,0,.08)}
+.wrap{max-width:680px;margin:0 auto;padding:0 16px}
+
+.nav{position:sticky;top:0;z-index:5;height:calc(44px + env(safe-area-inset-top));padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);background:var(--bg);display:grid;grid-template-columns:1fr auto 1fr;align-items:center;
+ transition:background .2s,border-color .2s;border-bottom:var(--hair) solid transparent}
+.page.scrolled .nav{background:var(--glass);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);border-color:var(--sep)}
+.nav .t{font-weight:600;font-size:17px;opacity:0;transform:translateY(6px);transition:opacity .2s,transform .25s var(--ease);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:46vw}
+.page.past .nav .t{opacity:1;transform:none}
+.nav .l{justify-self:start;padding-left:8px}.nav .r{justify-self:end;padding-right:8px}
+.navbtn{white-space:nowrap;min-height:44px;min-width:44px;display:flex;align-items:center;justify-content:center;gap:2px;color:var(--acc-text);font-size:17px;padding:0 8px;border-radius:10px}
+.navbtn:active{opacity:.4}
+.lt{font-size:34px;font-weight:700;letter-spacing:-.02em;line-height:41px;margin:2px 0 2px;padding:0 4px}
+.sub-lt{color:var(--label2);font-size:15px;padding:0 4px 8px}
+
+.hdr{font-size:13px;color:var(--label2);text-transform:uppercase;padding:22px 16px 7px;letter-spacing:-.01em;display:flex;justify-content:space-between;gap:12px}
+.hdr .n{text-transform:none;text-align:right}
+.ftr{font-size:13px;color:var(--label2);padding:7px 16px 0;line-height:1.35}
+.group{background:var(--cell);border-radius:14px;overflow:hidden}
+.rowi{position:relative;display:flex;align-items:center;gap:12px;min-height:48px;padding:8px 16px;width:100%;text-align:left;background:var(--cell);transition:background .15s}
+.rowi+.rowi::before{content:"";position:absolute;top:0;right:0;left:16px;height:var(--hair);background:var(--sep)}
+.rowi.av+.rowi::before,.rowi+.rowi.av::before{left:66px}
+button.rowi:active{background:var(--cell-hi)}
+.rowi .main{flex:1;min-width:0}
+.rowi .ttl,.lines{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.lines{-webkit-line-clamp:3}
+.rowi .st{font-size:15px;color:var(--label2);line-height:1.3;margin-top:1px}
+.rowi .val{color:var(--label2);text-align:right;white-space:nowrap}
+.rowi .chev{color:var(--label3);width:9px;height:15px;stroke-width:2.6}
+.rowi input,.rowi textarea{text-align:right;color:var(--label);font-size:17px;padding:6px 0;outline:none;flex:1}
+.rowi textarea{display:block;resize:none;overflow:hidden}
+.rowi textarea.long{text-align:left}.rowi:has(.long){align-items:flex-start}.rowi:has(.long) .main{padding-top:6px}
+.rowi ::placeholder{color:var(--label3)}
+.rowi .small,.rowi .lines{font-size:14px}
+.avatar{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:600;font-size:15px;color:#fff;flex:none}
+.avatar.lg{width:64px;height:64px;font-size:24px;margin:0 auto}.avatar.xl{width:84px;height:84px;font-size:32px;margin:0 auto}
+.cap{display:inline-flex;align-items:center;height:24px;padding:0 9px;border-radius:12px;font-size:13px;font-weight:600;vertical-align:middle;white-space:nowrap}
+.cap.gy{background:var(--fill);color:var(--label2)}
+.money{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:50px;border-radius:14px;font-weight:600;font-size:17px;transition:transform .15s var(--ease),opacity .15s}
+.btn:active{transform:scale(.97);opacity:.85}
+.btn:disabled{opacity:.45}
+.btn.pri{background:var(--acc);color:#fff}.btn.wa{background:var(--wa);color:#fff;text-decoration:none}.btn.plain{color:var(--acc-text);font-weight:400}.btn.del{background:var(--red-tint);color:var(--red)}
+.pills{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:6px 0 4px}
+.pills.left{justify-content:flex-start;padding:0 4px}
+.pill{min-height:36px;padding:0 14px;border-radius:18px;background:var(--fill);font-size:15px;font-weight:500;transition:transform .15s var(--ease),background .15s}
+.pill:active{transform:scale(.94);background:var(--fill2)}
+
+/* --n = how many choices, --i = the chosen one */
+.seg{display:flex;padding:2px;border-radius:9px;background:var(--fill);position:relative;flex:1}
+.seg button{flex:1 1 0;min-height:32px;font-size:13px;font-weight:500;border-radius:7px;position:relative;z-index:1}
+.seg .knob{position:absolute;top:2px;bottom:2px;left:2px;width:calc((100% - 4px)/var(--n));transform:translateX(calc(100%*var(--i)));border-radius:7px;background:var(--cell);box-shadow:0 3px 8px rgba(0,0,0,.12),0 1px 1px rgba(0,0,0,.08);transition:transform .3s var(--ease)}
+.seg.pm{flex:none;width:92px}.seg.pm button{font-size:19px;line-height:1}
+@media(prefers-color-scheme:dark){.seg .knob{background:#636366}}
+.err{color:var(--red);font-size:15px;padding:0 16px 14px}.err:empty{display:none}
+.bump{animation:bump .35s var(--spring)}
+@keyframes bump{40%{transform:scale(1.06)}}
+
+.tabbar{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 10px);transform:translateX(-50%);z-index:20;display:flex;padding:4px;border-radius:30px;width:min(94vw,440px);
+ background:var(--glass);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);border:var(--hair) solid var(--glass-b);box-shadow:var(--shadow);transition:transform .4s var(--ease),opacity .3s}
+.tabbar.hidden{transform:translate(-50%,140%);opacity:0;pointer-events:none}
+.tab{flex:1;min-height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-radius:26px;color:var(--label2);font-size:10.5px;font-weight:600;transition:color .2s,background .3s var(--ease),transform .2s var(--ease)}
+.tab:active{transform:scale(.92)}
+.tab[aria-current=page]{color:var(--acc-text);background:var(--fill)}
+
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:30;opacity:0;transition:opacity .35s var(--ease)}
+.scrim.on{opacity:1}
+.sheet{position:fixed;left:0;right:0;bottom:0;margin:0 auto;max-width:680px;z-index:31;background:var(--bg);border-radius:14px 14px 0 0;max-height:94vh;max-height:94dvh;display:flex;flex-direction:column;
+ transform:translateY(100%);transition:transform .45s var(--ease);box-shadow:0 -4px 30px rgba(0,0,0,.15);outline:none}
+.sheet.on{transform:none}
+.sheet .grab{padding:6px 0 0;touch-action:none}
+.sheet .grab i{display:block;width:36px;height:5px;border-radius:3px;background:var(--label3);margin:0 auto}
+.sheet .sh{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;min-height:48px;padding:0 8px;touch-action:none}
+.sheet .sh>div:first-child{justify-self:start}
+.sheet .sh b{font-size:17px;font-weight:600}
+.sheet .sb{overflow-y:auto;overscroll-behavior:contain;padding:0 16px calc(24px + env(safe-area-inset-bottom))}
+textarea.msg{display:block;width:100%;min-height:130px;border:0;background:var(--cell);border-radius:14px;padding:12px 16px;font-size:16px;line-height:1.4;resize:none;overflow:hidden;outline:none}
+
+.alert{position:fixed;inset:0;z-index:40;display:grid;place-items:center;background:rgba(0,0,0,.35);opacity:0;transition:opacity .2s}
+.alert.on{opacity:1}
+.alert .box{width:290px;border-radius:16px;background:rgba(242,242,247,.94);-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);text-align:center;overflow:hidden;transform:scale(1.15);transition:transform .35s var(--spring)}
+@media(prefers-color-scheme:dark){.alert .box{background:rgba(44,44,46,.94)}}
+.alert.on .box{transform:none}
+.alert .msg{padding:20px 16px 18px;font-size:15px}
+.alert .msg b{display:block;font-size:17px;margin-bottom:4px}
+.alert .bt{display:flex;border-top:var(--hair) solid var(--sep)}
+.alert .bt button{flex:1;min-height:46px;color:var(--acc-text);font-size:17px}
+.alert .bt button+button{border-left:var(--hair) solid var(--sep);font-weight:600}
+.alert .bt button.d{color:var(--red)}
+.alert .bt button:active{background:var(--fill)}
+
+.hud{position:fixed;left:50%;top:42%;z-index:50;width:150px;height:150px;margin:-75px 0 0 -75px;border-radius:22px;background:var(--glass);-webkit-backdrop-filter:blur(30px);backdrop-filter:blur(30px);
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;font-weight:600;box-shadow:var(--shadow);animation:hud 1.3s var(--ease) forwards;pointer-events:none}
+.hud svg{width:56px;height:56px;stroke:var(--acc-text);stroke-width:2.5}
+.hud path{stroke-dasharray:40;stroke-dashoffset:40;animation:draw .45s .15s var(--ease) forwards}
+@keyframes hud{0%{opacity:0;transform:scale(.8)}15%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0;transform:scale(.95)}}
+@keyframes draw{to{stroke-dashoffset:0}}
+.banner{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 10px);z-index:50;transform:translate(-50%,-250%);background:var(--glass);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);
+ border:var(--hair) solid var(--glass-b);box-shadow:var(--shadow);padding:12px 18px;border-radius:24px;font-size:15px;font-weight:500;width:max-content;max-width:92vw;text-align:center;transition:transform .45s var(--spring);pointer-events:none}
+.banner.on{transform:translate(-50%,0)}
+
+.first{position:absolute;inset:0;overflow-y:auto;display:flex;flex-direction:column;align-items:center;padding:calc(24px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom));background:var(--bg);text-align:center}
+.first::before,.first::after{content:"";flex:1}
+.first>*{max-width:340px;flex:none}
+.first h1{font-size:22px;font-weight:600;margin:0;text-wrap:balance}
+.first p{color:var(--label2);margin:8px 0 18px;font-size:15px}
+.first .group{width:100%}
+.first .bad{color:var(--red);font-size:15px;min-height:20px;margin-top:8px}
+.logo{width:72px;height:72px;border-radius:18px;background:linear-gradient(160deg,#3b9dff,#0058c4);display:grid;place-items:center;color:#fff;font-weight:700;font-size:26px;box-shadow:0 8px 24px rgba(0,102,214,.35);margin-bottom:16px;flex:none}
+.num{width:30px;height:30px;border-radius:50%;background:var(--acc-tint);color:var(--acc-text);display:grid;place-items:center;font-weight:600;font-size:15px;flex:none}
+.spin{width:28px;height:28px;border-radius:50%;border:3px solid var(--fill2);border-top-color:var(--acc);animation:sp .8s linear infinite}
+.btn .spin{width:20px;height:20px;border-width:2.5px;border-top-color:currentColor}
+@keyframes sp{to{transform:rotate(360deg)}}
+.skel{height:48px;border-radius:14px;background:var(--cell);animation:sk 1.4s ease-in-out infinite;margin-top:10px}
+@keyframes sk{50%{opacity:.45}}
+.search{display:flex;align-items:center;gap:6px;background:var(--fill);border-radius:10px;padding:0 8px;height:38px;margin:6px 0 4px;color:var(--label2)}
+.search input{outline:none;flex:1;font-size:17px;color:var(--label)}
+.note{background:var(--orange-tint);border-radius:14px;padding:12px 16px;font-size:15px;margin-top:12px}
+.note.paid{background:var(--acc-tint)}
+.note b{font-weight:600}
+.empty{padding:28px 16px;text-align:center;color:var(--label2);font-size:15px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important}}
+@media(prefers-reduced-transparency:reduce){.tabbar,.page.scrolled .nav,.banner,.hud,.alert .box{background:var(--cell);backdrop-filter:none;-webkit-backdrop-filter:none}}
+
+/* ---------- parchis ---------- */
+.sum{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+.sum>*{background:var(--cell);border-radius:16px;padding:13px 16px 12px;text-align:left}
+.sum button{transition:transform .2s var(--ease),box-shadow .2s}.sum button:active{transform:scale(.97)}
+.sum button[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--red)}
+.sum b{display:block;font-size:32px;line-height:38px;font-weight:700;letter-spacing:-.022em;font-variant-numeric:tabular-nums}
+.sum span{font-size:13px;color:var(--label2)}
+.sum .late b{color:var(--red)}
+.no{font-weight:600;font-variant-numeric:tabular-nums}
+.cnt{font-size:17px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--label)}
+.age{font-size:15px;font-variant-numeric:tabular-nums;color:var(--label2);white-space:nowrap}
+.age.mid{color:var(--orange)}.age.late{color:var(--red);font-weight:600}
+.tick{width:24px;height:24px;border-radius:50%;border:1.5px solid var(--label3);display:grid;place-items:center;color:transparent;flex:none;transition:background .15s,border-color .15s}
+.tick svg{stroke-width:3}
+.rowi[aria-checked=true] .tick{background:var(--acc);border-color:var(--acc);color:#fff}
+.rowi[aria-checked=true]{background:var(--acc-tint)}
+.rowi.pick+.rowi.pick::before{left:52px}
+.rowi .val .ok{color:var(--label2);font-size:15px}
+.cap.rd{background:var(--red-tint);color:var(--red)}.cap.gn{background:rgba(52,199,89,.16);color:#1d7a35}
+@media(prefers-color-scheme:dark){.cap.gn{color:#4cd964}}
+.search{height:40px;border-radius:12px}
+.search button{display:grid;place-items:center;width:44px;height:40px;margin-right:-8px;color:var(--label2)}
+.search button[hidden]{display:none}
+.hdr button{color:var(--acc-text);font-size:15px;text-transform:none;display:inline-flex;align-items:center;gap:4px;min-height:44px;margin:-14px 0 -12px;padding:0 4px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 16px}
+.two .btn{min-height:46px;font-size:16px;background:var(--cell);color:var(--acc-text);text-decoration:none}
+.who{padding:0 4px}.who h1{font-size:28px;line-height:34px;font-weight:700;letter-spacing:-.02em;margin:6px 0 2px}
+.who p{margin:0;color:var(--label2);font-size:15px}
+/* the bar with the Clear button comes up when a parchi is ticked */
+.bar{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 10px);z-index:21;width:min(94vw,440px);display:flex;align-items:center;gap:6px;padding:6px;border-radius:30px;background:var(--glass);
+ -webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);border:var(--hair) solid var(--glass-b);box-shadow:var(--shadow);transform:translate(-50%,160%);transition:transform .4s var(--ease),visibility 0s .4s;visibility:hidden}
+.bar.on{transform:translate(-50%,0);visibility:visible;transition:transform .4s var(--ease)}
+.bar .btn{border-radius:24px;min-height:48px;flex:1}
+.bar .navbtn{padding:0 14px}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 86px);z-index:22;width:max-content;max-width:92vw;display:flex;align-items:center;gap:4px;padding:4px 6px 4px 18px;border-radius:26px;background:#2c2c2e;color:#fff;font-size:15px;font-weight:500;box-shadow:var(--shadow);transform:translate(-50%,24px);opacity:0;pointer-events:none;transition:transform .35s var(--ease),opacity .25s}
+.toast.on{transform:translate(-50%,0);opacity:1;pointer-events:auto}
+.toast button{color:#64b5ff;font-weight:600;min-height:44px;padding:0 12px}
+@media(prefers-reduced-transparency:reduce){.bar{background:var(--cell);backdrop-filter:none;-webkit-backdrop-filter:none}}
+.search input::-webkit-search-cancel-button{display:none}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<nav class="tabbar hidden" id="tabbar" aria-label="Sections"></nav>
+<script>
+{
+// The server is the Apps Script "Karigar Pendings". Its address is the web app link that ends in /exec.
+const API='https://script.google.com/macros/s/AKfycbysbsmVFxdEOFqNPlfcNapBuUfi0kDcHly_V7tBqXKaxQQJICuLyC2h91rNXS15Kt2s/exec';
+const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const FROM_ICON=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches; // opened from the Home Screen
+
+/* ---------- pictures, words and numbers ---------- */
+const P={
+ pend:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/>',
+ done:'<circle cx="12" cy="12" r="9"/><path d="M8 12.4l2.8 2.8L16 9.6"/>',
+ parchi:'<path d="M6 3h12v18l-2.4-1.6L13.2 21 12 20l-1.2 1-2.4-1.6L6 21z"/><path d="M9 8h6M9 12h6"/>',
+ msg:'<path d="M4 20l1.3-3.8A8.3 8.3 0 1 1 8.2 19z"/>',
+ user:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3"/><path d="M6.4 18.8c1-2.4 3.1-3.8 5.6-3.8s4.6 1.4 5.6 3.8"/>',
+ back:'<path d="M15 4l-8 8 8 8"/>',
+ search:'<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/>',check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+ sort:'<path d="M7 5v14M7 19l-3-3M7 19l3-3M13 7h8M13 12h6M13 17h4"/>',x:'<path d="M7 7l10 10M17 7L7 17"/>',
+ copy:'<rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
+ share:'<path d="M12 15V3.5M8 7l4-4 4 4"/><path d="M8 10.5H6v10h12v-10h-2"/>'
+};
+const ic=(k,w=24)=>`<svg viewBox="0 0 24 24" width="${w}" height="${w}" aria-hidden="true">${P[k]}</svg>`;
+const chev='<svg class="chev" viewBox="0 0 9 15" aria-hidden="true"><path d="M1.5 1.5 7 7.5l-5.5 6"/></svg>';
+const TYPED='autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const many=(n,w)=>n+' '+w+(n===1?'':'s');
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const two=n=>('0'+n).slice(-2);
+const iso=d=>d.getFullYear()+'-'+two(d.getMonth()+1)+'-'+two(d.getDate());
+const clock=(h,m)=>(h%12||12)+':'+two(m)+(h<12?' am':' pm');
+const when=t=>{const d=new Date(t),s=iso(d);return(s===iso(new Date())?'':dday(d)+', ')+clock(d.getHours(),d.getMinutes())};
+const COLORS=['#c96a00','#1f7fb8','#5856d6','#d11a48','#1a8a9c','#9440c0','#c2491d','#0a6fd6','#8a6a45','#2f7d32'];
+const avatar=(n,cls='')=>{let h=0;for(const c of n)h=(h*31+c.charCodeAt(0))>>>0;const ini=n.replace(/\b(ji|mam|di)\b/gi,'').split(/\s+/).map(w=>(w.match(/[\p{L}\p{N}]/u)||[''])[0]).filter(Boolean).slice(0,2).join('').toUpperCase();return `<div class="avatar ${cls}" style="background:${COLORS[h%COLORS.length]}">${esc(ini||'?')}</div>`};
+const haptic=()=>{try{navigator.vibrate&&navigator.vibrate(8)}catch(e){}};
+const $=(s,r=document)=>r.querySelector(s);
+const $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const newId=()=>Array.from(crypto.getRandomValues(new Uint8Array(12)),x=>(x%36).toString(36)).join('');
+
+/* ---------- what this phone remembers: the sign-in, the email and the last list ---------- */
+const mem={
+ get(k){try{return localStorage.getItem('bckar_'+k)||''}catch(e){return''}},
+ set(k,v){try{localStorage.setItem('bckar_'+k,v)}catch(e){}},
+ del(k){try{localStorage.removeItem('bckar_'+k)}catch(e){}}
+};
+const SHAPE=1; // goes up when the saved lists change shape, so an old copy is not used
+const stage=$('#stage'),tabbar=$('#tabbar');
+let TOKEN=mem.get('token'),D=null,TAB='pend',STACK=[];
+let RAW='',SHOWN='',LOADED=0,LOADING=null,NOTE='';
+
+/* ---------- talking to the server ---------- */
+async function post(body){
+ const stop=new AbortController(),t=setTimeout(()=>stop.abort(),40000);
+ let s;
+ try{s=await(await fetch(API,{method:'POST',body,signal:stop.signal})).text()}
+ catch(e){throw Object.assign(new Error(stop.signal.aborted?'The server took too long. Try again.':'No internet connection'),{net:true,slow:stop.signal.aborted})}
+ finally{clearTimeout(t)}
+ try{return JSON.parse(s)}catch(e){throw Object.assign(new Error('The server is busy. Try again in a minute.'),{net:true})}
+}
+async function call(action,args){
+ const body=JSON.stringify({action,args:{...args,_t:TOKEN}});
+ let r;
+ try{r=await post(body)}
+ catch(e){ // a phone often drops the first request after sleeping. Saves carry their own id, so asking again never stores twice.
+  if(e.slow||action==='sendCode'||action==='verify')throw e;
+  await wait(1200);r=await post(body);
+ }
+ if(r.ok)return r.data;
+ if(r.error==='LOGIN'){mem.del('data');D=null;login();throw Object.assign(new Error('Please sign in'),{quiet:true})}
+ throw Object.assign(new Error(r.text||r.error||'Something went wrong. Try again.'),{code:r.error});
+}
+/* Saves go one after another. Each answer also brings the updated lists. */
+let QUEUE=Promise.resolve(),SAVING=0,SAVES=0;
+function save(action,args){
+ SAVING++;SAVES++;
+ const p=QUEUE.then(()=>call(action,args));
+ QUEUE=p.catch(()=>{}).then(()=>{SAVING--;SAVES++});
+ return p;
+}
+/* Gets the lists again. If something was saved meanwhile, that answer is newer, so this one is dropped. */
+function refresh(){
+ return LOADING=LOADING||(async()=>{
+  const n=SAVES;status('Updating…');
+  try{const d=await call('load');if(n===SAVES)take(d);status('')}
+  catch(e){status('Not updated');throw e}
+  finally{LOADING=null}
+ })();
+}
+const freshen=age=>{if(D&&!SAVING&&!document.hidden&&Date.now()-LOADED>age)refresh().catch(()=>{})};
+document.addEventListener('visibilitychange',()=>freshen(20000));
+addEventListener('online',()=>freshen(0));
+setInterval(()=>freshen(240000),60000);
+function status(t){NOTE=t;$$('[data-note]').forEach(x=>x.textContent=t&&' · '+t)}
+
+
+/* ---------- the ledger ---------- */
+/* Each parchi: p party, n number, d date as in the sheet, t date as a number, c cleared, note */
+const parseD=s=>{const m=/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(s);return m?+new Date(+m[3],m[2]-1,+m[1]):null};
+const midnight=()=>new Date().setHours(0,0,0,0);
+const age=r=>r.t===null?null:Math.round((midnight()-r.t)/864e5);
+const LATE=45; // days
+const days=n=>n===null?'':n<=0?'today':many(n,'day');
+const ageTag=r=>{const a=age(r);return `<span class="age ${a>LATE?'late':a>15?'mid':''}">${days(a)}</span>`};
+function dday(d){return d.getDate()+' '+MON[d.getMonth()]+(d.getFullYear()===new Date().getFullYear()?'':' '+d.getFullYear())}
+const pdate=r=>r.t===null?esc(r.d):dday(new Date(r.t));
+const byName=(a,b)=>a.localeCompare(b,'en',{sensitivity:'base'})||(a<b?-1:1);
+let ALL=[],PARTIES=new Map();
+function take(d){
+ RAW=JSON.stringify(d);LOADED=Date.now();D=d;
+ mem.set('data',`{"shape":${SHAPE},"at":${LOADED},"d":${RAW}}`);
+ sortOut();show();
+}
+function sortOut(){
+ ALL=D.rows.map(r=>({p:r[0],n:r[1],d:r[2],t:parseD(r[2]),c:!!r[3],note:r[4]}));
+ PARTIES=new Map();
+ for(const r of ALL){let x=PARTIES.get(r.p);if(!x)PARTIES.set(r.p,x={name:r.p,pend:[],done:[]});(r.c?x.done:x.pend).push(r)}
+ for(const x of PARTIES.values()){
+  x.pend.sort((a,b)=>(a.t||0)-(b.t||0)||a.n-b.n);x.done.sort((a,b)=>(b.t||0)-(a.t||0)||b.n-a.n);
+  x.old=x.pend.length?age(x.pend[0]):-1;x.late=x.pend.filter(r=>age(r)>LATE).length;
+ }
+}
+/* Redraws only if something changed, and never while someone is typing */
+let LATER=false,DOWN=false;
+function show(){
+ const s=JSON.stringify(D)+midnight();
+ if(s!==SHOWN){SHOWN=s;redraw()}
+}
+function redraw(){
+ LATER=DOWN||document.activeElement.id==='q';
+ if(!LATER){STACK.forEach(p=>p.draw());bar()}
+}
+const settle=()=>setTimeout(()=>{if(LATER)redraw()},80);
+stage.addEventListener('focusout',settle);
+['pointerdown','pointerup','pointercancel'].forEach(t=>addEventListener(t,()=>{DOWN=t==='pointerdown';if(!DOWN)settle()},true));
+
+/* ---------- messages on screen ---------- */
+let BT;
+function banner(t){let b=$('.banner');if(!b){b=document.createElement('div');b.className='banner';b.setAttribute('role','status');document.body.appendChild(b);void b.offsetWidth}
+ b.textContent=t;b.classList.add('on');clearTimeout(BT);BT=setTimeout(()=>b.classList.remove('on'),2000+t.length*45)}
+const hush=()=>{const b=$('.banner');if(b)b.classList.remove('on')};
+function hud(t){haptic();hush();const h=document.createElement('div');h.className='hud';h.setAttribute('role','status');h.innerHTML=ic('check')+esc(t);document.body.appendChild(h);setTimeout(()=>h.remove(),1350)}
+const fail=e=>{if(!e.quiet)banner(e.message)};
+function busy(b,on){if(on){b.dataset.t=b.innerHTML;b.innerHTML='<div class="spin"></div>'}else if(b.dataset.t)b.innerHTML=b.dataset.t;b.disabled=on}
+
+// The blue key on the phone's keyboard closes it
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&e.target.matches('.search input')){e.preventDefault();e.target.blur()}});
+// iPhone: buttons react to a touch only if the page listens to touches
+document.addEventListener('touchstart',()=>{},{passive:true});
+// iPhone: the page slides up for the keyboard and does not always come back
+const slideBack=()=>{const v=window.visualViewport;if(!(v&&v.scale>1)&&!document.activeElement.matches('input,textarea'))scrollTo(0,0)};
+document.addEventListener('focusout',()=>setTimeout(slideBack,50));
+if(window.visualViewport)visualViewport.addEventListener('resize',slideBack);
+
+/* ---------- sign-in ---------- */
+function login(){
+ STACK=[];while(OVER.length)OVER[OVER.length-1].close();
+ bar();
+ let email=mem.get('email'),sent={};
+ try{sent=JSON.parse(mem.get('code'))}catch(e){}
+ const page=h=>{stage.innerHTML=`<div class="first"><div class="logo">${ic('parchi',38)}</div>${h}</div>`};
+ const bad=t=>{$('.bad').textContent=t};
+ const askIcon=()=>{ // iPhone keeps a separate sign-in for the Home Screen icon, so make the icon first
+  page(`<h1>Add It to Your Home Screen First</h1><p>Then you sign in only once.<br>पहले होम स्क्रीन पर जोड़ें, फिर एक ही बार साइन इन करें।</p>
+  <div class="group" style="text-align:left"><div class="rowi"><span class="num">1</span><div class="main">Tap Share ${ic('share',20).replace('<svg','<svg style="vertical-align:-4px;color:var(--acc-text)"')}<div class="st">On some iPhones it is under •••</div></div></div>
+  <div class="rowi"><span class="num">2</span><div class="main">Tap <b>Add to Home Screen</b></div></div>
+  <div class="rowi"><span class="num">3</span><div class="main">Open <b>Parchis</b> from the new icon and sign in there</div></div></div>
+  <p style="margin:10px 0 0;font-size:13px">Not in the list? Open this page in Safari first.</p>
+  <button class="btn plain" style="margin-top:14px" id="here">Sign In Here Instead</button>`);
+  $('#here').onclick=askEmail;
+ };
+ const askEmail=()=>{
+  page(`<h1>Karigar Pendings</h1><p>Type your email. We'll send you a 6-digit code.<br>अपना ईमेल लिखें, कोड ईमेल पर आएगा।</p>
+  <div class="group"><label class="rowi"><input id="le" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="name@gmail.com" value="${esc(email)}" style="text-align:left" aria-label="Email"></label></div>
+  <div class="bad" role="alert"></div><button class="btn pri" style="margin-top:6px" id="ls">Send Code</button>`);
+  const go=async()=>{const b=$('#ls');email=$('#le').value.trim().toLowerCase();
+   if(!email){bad('Type your email');return}
+   busy(b,true);bad('');
+   try{await send();askCode()}catch(e){busy(b,false);bad(e.message)}};
+  $('#ls').onclick=go;$('#le').onkeydown=e=>{if(e.key==='Enter')go()};
+ };
+ const send=async()=>{await call('sendCode',{email});mem.set('email',email);mem.set('code',JSON.stringify({email,at:Date.now()}))};
+ const askCode=()=>{
+  page(`<h1>Enter Code</h1><p>We emailed a code to <b style="color:var(--label)">${esc(email)}</b>. It can take a minute. Check Spam too.</p>
+  <div class="group"><label class="rowi"><input id="lc" inputmode="numeric" autocomplete="one-time-code" placeholder="123456" style="text-align:center;letter-spacing:8px;padding-left:8px;font-size:24px" aria-label="Code"></label></div>
+  <div class="bad" role="alert"></div><button class="btn pri" style="margin-top:6px" id="lv">Sign In</button>
+  <button class="btn plain" style="margin-top:4px" id="lr">Send the Code Again</button><button class="btn plain" id="lb">Use Another Email</button>`);
+  const c=$('#lc');c.focus();
+  let trying=false;
+  const go=async()=>{const b=$('#lv');
+   if(c.value.length!==6){bad('Type the 6-digit code');return}
+   if(trying)return;
+   trying=true;busy(b,true);bad('');
+   try{const r=await call('verify',{email,code:c.value});
+    TOKEN=r.token;mem.set('token',TOKEN);mem.del('code');
+    if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{}); // ask the phone not to clear it
+    c.blur();hud('Signed In');
+    start();
+    if(mem.get('token')!==TOKEN)banner('This browser cannot remember you. Open the app in a normal window, not a private one.');
+   }catch(e){trying=false;busy(b,false);bad(e.message)}};
+  $('#lv').onclick=go;
+  c.oninput=()=>{c.value=c.value.replace(/\D/g,'').slice(0,6);if(c.value.length===6)go()};
+  $('#lr').onclick=async e=>{const b=e.currentTarget;busy(b,true);bad('');try{await send();banner('Code sent again to '+email)}catch(x){bad(x.message)}busy(b,false)};
+  $('#lb').onclick=()=>{mem.del('code');askEmail()};
+ };
+ // someone who left to read the email comes back to the code page
+ if(sent&&sent.email&&Date.now()-sent.at<6e5){email=sent.email;askCode()}
+ else if(IOS&&!FROM_ICON)askIcon();
+ else askEmail();
+}
+/* ---------- moving between pages ---------- */
+const TABS=[['pend','Pending'],['done','Cleared']];
+const ROOTS={pend:vPending,done:vCleared};
+function drawTabs(){
+ if(!tabbar.innerHTML){
+  tabbar.innerHTML=TABS.map(t=>`<button class="tab" data-t="${t[0]}">${ic(t[0],25)}${t[1]}</button>`).join('');
+  $$('.tab',tabbar).forEach(b=>b.onclick=()=>{haptic();const t=b.dataset.t;
+   if(TAB!==t)goTab(t);else if(STACK.length>1)while(STACK.length>1)pop();else STACK[0].el.scrollTo({top:0,behavior:'smooth'})});
+ }
+ $$('.tab',tabbar).forEach(b=>{if(b.dataset.t===TAB)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+ tabbar.classList.remove('hidden');
+}
+function goTab(t){TAB=t;drawTabs();showTab(t);steps();freshen(60000)}
+function makePage(title,body,opts={}){
+ const el=document.createElement('div');el.className='page'+(opts.back?' sub':'');
+ const pg={el,title,draw(){
+  if(!D)return;
+  const top=el.scrollTop;
+  el.innerHTML=`<div class="nav"><div class="l">${opts.back?`<button class="navbtn" data-back>${ic('back',22)}${esc(opts.back)}</button>`:''}</div><div class="t">${esc(title)}</div><div class="r">${opts.right||''}</div></div>
+   <div class="wrap">${opts.small?'':`<h1 class="lt">${esc(title)}</h1>`}<div class="body"></div></div>`;
+  body($('.body',el),pg);
+  if(opts.back)$('[data-back]',el).onclick=pop;
+  if(opts.onRight)$('.r button',el).onclick=opts.onRight;
+  el.scrollTop=top;
+ }};
+ el.addEventListener('scroll',()=>{el.classList.toggle('scrolled',el.scrollTop>(opts.small?2:38));el.classList.toggle('past',el.scrollTop>(opts.small?100:38))},{passive:true});
+ if(opts.back)edgeSwipe(el);
+ return pg;
+}
+function showTab(t,first){
+ const old=[...stage.children],pg=makePage(...ROOTS[t]());
+ if(!first)pg.el.classList.add('fade');
+ stage.appendChild(pg.el);STACK=[pg];pg.draw();
+ if(!first)requestAnimationFrame(()=>requestAnimationFrame(()=>pg.el.classList.remove('fade')));
+ setTimeout(()=>old.forEach(e=>e.remove()),first?0:260);
+}
+function push(title,body){
+ haptic();
+ const prev=STACK[STACK.length-1],pg=makePage(title,body,{back:STACK.length>1?'Back':prev.title,small:true});
+ pg.el.classList.add('in');stage.appendChild(pg.el);STACK.push(pg);pg.draw();
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{pg.el.classList.remove('in');prev.el.classList.add('behind')}));
+ steps();
+ return pg;
+}
+function pop(){
+ if(STACK.length<2)return;
+ const pg=STACK.pop(),prev=STACK[STACK.length-1];
+ pg.el.style.transform='';pg.el.classList.add('in');prev.el.style.transform='';prev.el.classList.remove('behind');
+ setTimeout(()=>pg.el.remove(),430);
+ steps();
+}
+function edgeSwipe(el){
+ let x0=null,dx=0,prev;
+ el.addEventListener('touchstart',e=>{const t=e.touches[0];if(t.clientX<28&&STACK.length>1&&STACK[STACK.length-1].el===el){x0=t.clientX;dx=0;prev=STACK[STACK.length-2].el;el.style.transition=prev.style.transition='none'}},{passive:true});
+ el.addEventListener('touchmove',e=>{if(x0===null)return;dx=Math.max(0,e.touches[0].clientX-x0);el.style.transform=`translateX(${dx}px)`;prev.style.transform=`translateX(${-28+28*dx/innerWidth}%)`},{passive:true});
+ const end=()=>{if(x0===null)return;el.style.transition=prev.style.transition='';x0=null;
+  if(dx>innerWidth/3)pop();else{el.style.transform='';prev.style.transform=''}};
+ el.addEventListener('touchend',end);el.addEventListener('touchcancel',end);
+}
+/* Back button on Android and computers: one step for each open page or sheet. iPhone has its own swipe. */
+const OVER=[]; // open sheets and alerts, newest last
+const depth=()=>D?OVER.length+STACK.length-1+(TAB==='pend'?0:1):0;
+const goBack=()=>{if(OVER.length)OVER[OVER.length-1].close();else if(STACK.length>1)pop();else goTab('pend')};
+let AT=history.state&&history.state.at||0,OURS=false,ST;
+function steps(){
+ bar();
+ if(IOS)return;
+ clearTimeout(ST);
+ ST=setTimeout(()=>{const n=Math.max(0,depth());
+  if(OURS)return;
+  if(n<AT){OURS=true;history.go(n-AT)}
+  while(AT<n)history.pushState({at:++AT},'')},0);
+}
+addEventListener('popstate',e=>{
+ AT=e.state&&e.state.at||0;
+ if(OURS){OURS=false;steps();return}
+ for(let n=depth();n>AT;n--)goBack();
+ steps();
+});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&(OVER.length||STACK.length>1))goBack()});
+
+/* ---------- sheets and alerts ---------- */
+/* While one is open, nothing behind it can be used */
+function overlay(el,hide){
+ const from=document.activeElement,o={el,close(){
+  const i=OVER.indexOf(o);if(i<0)return;
+  OVER.splice(i,1);el.inert=true;hide();lock();steps();
+  if(from&&from.isConnected&&from!==document.body)from.focus({preventScroll:true});
+ }};
+ OVER.push(o);lock();steps();hush();
+ return o.close;
+}
+function lock(){stage.inert=tabbar.inert=OVER.length>0;OVER.forEach((o,i)=>o.el.inert=i<OVER.length-1)}
+function sheet(title,body,opts={}){
+ haptic();
+ const scrim=document.createElement('div');scrim.className='scrim';
+ const sh=document.createElement('div');sh.className='sheet';sh.tabIndex=-1;sh.setAttribute('role','dialog');sh.setAttribute('aria-modal','true');sh.setAttribute('aria-label',title);
+ sh.innerHTML=`<div class="grab"><i></i></div><div class="sh"><div><button class="navbtn" data-x>${esc(opts.cancel||'Cancel')}</button></div><b>${esc(title)}</b><div style="justify-self:end">${opts.right||''}</div></div><div class="sb"></div>`;
+ document.body.append(scrim,sh);
+ const close=overlay(sh,()=>{sh.classList.remove('on');scrim.classList.remove('on');setTimeout(()=>{sh.remove();scrim.remove()},450)});
+ scrim.onclick=close;$('[data-x]',sh).onclick=close;
+ let y0=null,dy=0;
+ [$('.grab',sh),$('.sh',sh)].forEach(h=>{
+  h.addEventListener('touchstart',e=>{y0=e.touches[0].clientY;dy=0;sh.style.transition='none'},{passive:true});
+  h.addEventListener('touchmove',e=>{if(y0===null)return;dy=Math.max(0,e.touches[0].clientY-y0);sh.style.transform=`translateY(${dy}px)`},{passive:true});
+  const end=()=>{if(y0===null)return;y0=null;sh.style.transition='';sh.style.transform='';if(dy>110)close()};
+  h.addEventListener('touchend',end);h.addEventListener('touchcancel',end);
+ });
+ body($('.sb',sh),close,sh);
+ sh.focus({preventScroll:true});
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{sh.classList.add('on');scrim.classList.add('on')}));
+ return close;
+}
+function ask(title,text,yesLabel,yes,danger){
+ haptic();
+ const a=document.createElement('div');a.className='alert';a.setAttribute('role','alertdialog');a.setAttribute('aria-modal','true');a.setAttribute('aria-label',title);
+ a.innerHTML=`<div class="box"><div class="msg"><b>${esc(title)}</b>${esc(text)}</div><div class="bt">${yes?'<button data-n>Cancel</button>':''}<button data-y class="${danger?'d':''}">${esc(yesLabel)}</button></div></div>`;
+ document.body.appendChild(a);requestAnimationFrame(()=>a.classList.add('on'));
+ const close=overlay(a,()=>{a.classList.remove('on');setTimeout(()=>a.remove(),200)});
+ if(yes)$('[data-n]',a).onclick=close;
+ $('[data-y]',a).onclick=()=>{close();if(yes)yes()};
+ $('.bt button',a).focus({preventScroll:true});
+}
+function seg(el,items,val,on){
+ el.style.setProperty('--n',items.length);
+ el.innerHTML='<div class="knob"></div>'+items.map(i=>`<button data-v="${i[0]}" ${i[2]?`aria-label="${i[2]}"`:''}>${i[1]}</button>`).join('');
+ const set=v=>{el.style.setProperty('--i',items.findIndex(i=>i[0]===v));$$('button',el).forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===v))};
+ $$('button',el).forEach(b=>b.onclick=()=>{haptic();set(b.dataset.v);on(b.dataset.v)});
+ set(val);
+}
+
+function waNum(p){
+ let d=String(p||'').replace(/\D/g,'').replace(/^00/,'').replace(/^0(?=\d{10}$)/,'');
+ if(d.length===10)d='91'+d;
+ return d.length>=11&&d.length<=15?d:'';
+}
+
+/* ---------- opening the app ---------- */
+async function start(){
+ if(!TOKEN){login();return}
+ hush();
+ try{const c=JSON.parse(mem.get('data'));if(c.shape===SHAPE){LOADED=c.at;D=c.d;sortOut();SHOWN=JSON.stringify(D)+midnight();drawTabs();showTab(TAB,true)}}catch(e){D=null}
+ if(!D)stage.innerHTML=`<div class="page"><div class="wrap" style="padding-top:calc(54px + env(safe-area-inset-top))"><div class="skel" style="width:60%"></div><div class="skel" style="height:90px"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div></div></div>`;
+ try{await refresh();if(!STACK.length){drawTabs();showTab(TAB,true)}}
+ catch(e){
+  if(e.quiet)return;
+  if(D){banner(`${e.message}. Showing the list from ${when(LOADED)}.`);return}
+  stage.innerHTML=`<div class="first"><div class="note" style="margin:0 0 16px">${esc(e.message)}</div><button class="btn pri" id="re">Try Again</button></div>`;$('#re').onclick=start;
+ }
+}
+const userBtn=`<button class="navbtn" aria-label="Account">${ic('user',25)}</button>`;
+const updated=()=>`<div class="sub-lt">Ledger at ${when(LOADED)}<span data-note>${NOTE&&' · '+NOTE}</span></div>`;
+function account(){sheet('Account',(b,close)=>{
+ b.innerHTML=`<div class="group" style="margin-top:8px"><div class="rowi"><div class="main" style="flex:none">Signed in</div><div class="val" style="flex:1;overflow:hidden;text-overflow:ellipsis">${esc(D.email)}</div></div>
+  <div class="rowi"><div class="main">You can</div><div class="val">${D.canClear?'See and clear parchis':'See parchis'}</div></div>
+  <div class="rowi"><div class="main">Ledger read</div><div class="val">${when(LOADED)}</div></div></div>
+ <div style="margin-top:18px"><button class="btn plain" style="background:var(--cell)" id="acr">Update Now</button></div>
+ <div style="margin-top:10px"><button class="btn del" id="aco">Sign Out</button></div>
+ <div class="ftr" style="text-align:center">You stay signed in here until you tap Sign Out.</div>`;
+ $('#acr',b).onclick=async e=>{const x=e.currentTarget;busy(x,true);try{await refresh();close();hud('Updated')}catch(er){fail(er);busy(x,false)}};
+ $('#aco',b).onclick=()=>ask('Sign Out?','You will need a new email code to open the app again on this device.','Sign Out',()=>{
+  call('logout').catch(()=>{});TOKEN='';D=null;['token','data','code'].forEach(mem.del);login()},true);
+},{cancel:'Done'})}
+
+/* ---------- lists ---------- */
+const plain=s=>s.toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
+let Q='',SORT=mem.get('sort')||'most',ONLYLATE=false;
+const SORTS={most:['Most Pending',(a,b)=>b.pend.length-a.pend.length||byName(a.name,b.name)],old:['Oldest First',(a,b)=>b.old-a.old||byName(a.name,b.name)],name:['A to Z',(a,b)=>byName(a.name,b.name)]};
+const partyRow=x=>`<button class="rowi av" data-p="${esc(x.name)}">${avatar(x.name)}<div class="main"><div class="ttl">${esc(x.name)}</div><div class="st">${x.pend.length?'Oldest '+days(x.old)+(x.late?` · <span style="color:var(--red)">${x.late} late</span>`:''):'Nothing pending'}</div></div><span class="cnt">${x.pend.length||''}</span>${chev}</button>`;
+const hitRow=r=>`<button class="rowi" data-p="${esc(r.p)}" data-n="${esc(r.n)}"><div class="main"><div class="ttl"><span class="no">${esc(r.n)}</span> · ${esc(r.p)}</div><div class="st">${pdate(r)}${r.note?' · '+esc(r.note):''}</div></div>${r.c?'<span class="cap gn">Cleared</span>':ageTag(r)}${chev}</button>`;
+const box=h=>`<div class="group">${h}</div>`;
+function openRows(b){$$('[data-p]',b).forEach(e=>e.onclick=()=>openParty(e.dataset.p,e.dataset.n))}
+
+function vPending(){return['Pending',(b,pg)=>{
+ const pend=ALL.filter(r=>!r.c),late=pend.filter(r=>age(r)>LATE).length;
+ if(!late)ONLYLATE=false;
+ b.innerHTML=updated()+`<div class="search">${ic('search',18)}<input type="search" id="q" ${TYPED} autocapitalize="off" placeholder="Karigar or parchi number" aria-label="Search" value="${esc(Q)}"><button id="qx" aria-label="Clear search">${ic('x',18)}</button></div><div id="list"></div>`;
+ const list=()=>{
+  const el=$('#list',b),q=Q.trim();$('#qx',b).hidden=!Q;
+  if(/^#?\d+$/.test(q)){
+   const n=q.replace('#',''),hit=ALL.filter(r=>r.n===n),near=ALL.filter(r=>r.n!==n&&r.n.startsWith(n)).slice(0,30);
+   el.innerHTML=(hit.length?`<div class="hdr">Parchi ${esc(n)}</div>`+box(hit.map(hitRow).join('')):'')+(near.length?`<div class="hdr">Starting with ${esc(n)}</div>`+box(near.map(hitRow).join('')):'')||`<div class="empty">No parchi ${esc(n)} in the ledger</div>`;
+  }else if(q){
+   const found=[...PARTIES.values()].filter(x=>plain(x.name).includes(plain(q))).sort(SORTS.most[1]);
+   el.innerHTML=found.length?`<div class="hdr">${many(found.length,'karigar')}</div>`+box(found.map(partyRow).join('')):`<div class="empty">No karigar named “${esc(q)}”</div>`;
+  }else{
+   const who=[...PARTIES.values()].filter(x=>ONLYLATE?x.late:x.pend.length).sort(SORTS[SORT][1]);
+   el.innerHTML=`<div class="sum"><div><b>${pend.length.toLocaleString('en-IN')}</b><span>parchis pending</span></div><button class="late" id="late" aria-pressed="${ONLYLATE}"><b>${late}</b><span>late, over ${LATE} days</span></button></div>
+   <div class="hdr"><span>${many(who.length,'karigar')}</span><button id="sort">${ic('sort',17)}${SORTS[SORT][0]}</button></div>`+(who.length?box(who.map(partyRow).join('')):'<div class="empty">Nothing is pending</div>');
+   $('#late',el).onclick=()=>{haptic();ONLYLATE=!ONLYLATE&&late>0;list()};
+   $('#sort',el).onclick=()=>sheet('Sort By',(s,close)=>{
+    s.innerHTML=box(Object.keys(SORTS).map(k=>`<button class="rowi" data-s="${k}"><div class="main">${SORTS[k][0]}</div>${k===SORT?`<span style="color:var(--acc-text)">${ic('check',22)}</span>`:''}</button>`).join(''));
+    $$('[data-s]',s).forEach(x=>x.onclick=()=>{SORT=x.dataset.s;mem.set('sort',SORT);close();list()});
+   });
+  }
+  openRows(el);
+ };
+ const q=$('#q',b);
+ q.oninput=()=>{Q=q.value;list()};
+ $('#qx',b).onclick=()=>{Q=q.value='';list();q.focus()};
+ list();
+},{right:userBtn,onRight:account}]}
+
+function vCleared(){return['Cleared',b=>{
+ const done=[...PARTIES.values()].filter(x=>x.done.length).sort((a,c)=>byName(a.name,c.name));
+ const seen=new Set(),recent=D.log.filter(l=>{const k=l[0]+'\n'+l[1],first=!seen.has(k);seen.add(k); // the newest entry of each parchi, if it is still cleared
+  return first&&l[2]&&(PARTIES.get(l[0])||{done:[]}).done.some(r=>r.n===l[1])}).slice(0,20);
+ b.innerHTML=updated()+`<div class="hdr"><span>Cleared in this app</span></div>`+
+ (recent.length?box(recent.map((l,i)=>`<div class="rowi"><div class="main"><div class="ttl"><span class="no">${esc(l[1])}</span> · ${esc(l[0])}</div><div class="st">${when(l[3])} · ${esc(l[4])}</div></div>${D.canClear?`<button class="navbtn" data-u="${i}">Undo</button>`:''}</div>`).join('')):box('<div class="empty">Parchis you clear here will show in this list</div>'))+
+ `<div class="hdr"><span>All cleared, by karigar</span><span class="n">${ALL.filter(r=>r.c).length.toLocaleString('en-IN')+' parchis'}</span></div>`+
+ box(done.map(x=>`<button class="rowi av" data-p="${esc(x.name)}" data-tab="done">${avatar(x.name)}<div class="main"><div class="ttl">${esc(x.name)}</div></div><span class="cnt" style="font-weight:400;color:var(--label2)">${x.done.length}</span>${chev}</button>`).join(''));
+ $$('[data-u]',b).forEach(e=>e.onclick=()=>{const l=recent[e.dataset.u];mark('reopen',[{p:l[0],n:l[1]}],e)});
+ $$('[data-tab]',b).forEach(e=>e.onclick=()=>openParty(e.dataset.p,'','done'));
+},{right:userBtn,onRight:account}]}
+
+/* ---------- one karigar ---------- */
+let PICK=null; // {name, set of parchi numbers ticked, page}
+function openParty(name,n,tab){
+ const r=n&&ALL.find(x=>x.p===name&&x.n===n);
+ let view=tab||(r?r.c?'done':'pend':'pend');
+ const x0=PARTIES.get(name);if(!tab&&!r&&!x0.pend.length)view='done';
+ const pick=PICK={name,set:new Set(r&&!r.c&&D.canClear?[n]:[])};
+ let first=n;
+ const pg=push(name,b=>{
+  const x=PARTIES.get(name)||{pend:[],done:[],old:-1},can=D.canClear;
+  for(const k of pick.set)if(!x.pend.some(r=>r.n===k))pick.set.delete(k); // cleared by someone else meanwhile
+  const wa=waNum(D.phones[name]);
+  b.innerHTML=`<div class="who"><h1>${esc(name)}</h1><p>${x.pend.length?`${x.pend.length} pending · oldest ${days(x.old)}`:'Nothing pending'} · ${x.done.length} cleared</p></div>
+  <div class="two"><a class="btn" id="wa" target="_blank" rel="noopener" href="https://wa.me/${wa}?text=${encodeURIComponent(listText(x))}">${ic('msg',20)}WhatsApp</a><button class="btn" id="cp">${ic('copy',19)}Copy List</button></div>
+  <div class="seg" id="sg"></div><div id="rows"></div>`;
+  if(!x.pend.length)$('.two',b).remove();
+  else $('#cp',b).onclick=async()=>{try{await navigator.clipboard.writeText(listText(x));hud('Copied')}catch(e){banner('This browser did not allow copying')}};
+  const rows=()=>{
+   const el=$('#rows',b),L=view==='pend'?x.pend:x.done;
+   const all=can&&view==='pend'&&L.length>1;
+   el.innerHTML=`<div class="hdr"><span>${view==='pend'?(can&&L.length?'Tap the ones to clear':'Oldest first'):'Newest first'}</span>${all?`<button id="all">${pick.set.size===L.length?'Select None':'Select All'}</button>`:''}</div>`+
+   (L.length?box(L.map(r=>{
+    const mid=`<div class="main"><div class="ttl"><span class="no">${esc(r.n)}</span></div><div class="st">${pdate(r)}${r.note?' · '+esc(r.note):''}</div></div>`;
+    return r.c?(can?`<button class="rowi" data-r="${esc(r.n)}">${mid}<div class="val"><span class="cap gn">Cleared</span></div></button>`:`<div class="rowi">${mid}<div class="val"><span class="cap gn">Cleared</span></div></div>`)
+     :can?`<button class="rowi pick" role="checkbox" aria-checked="${pick.set.has(r.n)}" data-c="${esc(r.n)}"><span class="tick">${ic('check',16)}</span>${mid}${ageTag(r)}</button>`:`<div class="rowi">${mid}${ageTag(r)}</div>`;
+   }).join('')):`<div class="empty">${view==='pend'?'Nothing pending':'Nothing cleared yet'}</div>`);
+   $$('[data-c]',el).forEach(e=>e.onclick=()=>{haptic();const k=e.dataset.c,on=!pick.set.has(k);
+    if(on&&pick.set.size>=100){banner('Up to 100 at a time');return}
+    pick.set[on?'add':'delete'](k);e.setAttribute('aria-checked',on);const a=$('#all',el);if(a)a.textContent=pick.set.size===L.length?'Select None':'Select All';bar()});
+   $$('[data-r]',el).forEach(e=>e.onclick=()=>ask(`Mark ${e.dataset.r} as pending again?`,`${name}. It will show as not cleared in the ledger.`,'Mark Pending',()=>mark('reopen',[{p:name,n:e.dataset.r}])));
+   if(all)$('#all',el).onclick=()=>{haptic();const full=pick.set.size===L.length;pick.set.clear();if(!full)L.slice(0,100).forEach(r=>pick.set.add(r.n));rows();bar()};
+  };
+  seg($('#sg',b),[['pend',`Pending (${x.pend.length})`],['done',`Cleared (${x.done.length})`]],view,v=>{view=v;if(v==='done')pick.set.clear();rows();bar()});
+  rows();
+ });
+ pick.page=pg;bar();
+ if(first){const e=$$('[data-c],[data-r]',pg.el).find(e=>(e.dataset.c||e.dataset.r)===first);if(e)e.scrollIntoView({block:'center'});first=''}
+}
+const listText=x=>`${x.name}\n${many(x.pend.length,'parchi')} pending:\n`+x.pend.map(r=>`${r.n} (${r.d})`).join('\n')+'\n\nBedi Creations';
+
+/* The bar at the bottom: hidden, unless parchis are ticked on the page being shown */
+const barEl=document.createElement('div');barEl.className='bar';barEl.innerHTML='<button class="navbtn">Cancel</button><button class="btn pri"></button>';document.body.appendChild(barEl);
+function bar(){
+ const on=!!D&&!!PICK&&PICK.set.size>0&&STACK[STACK.length-1]===PICK.page,n=on?PICK.set.size:0;
+ barEl.classList.toggle('on',on);
+ tabbar.classList.toggle('hidden',on||!D);
+ const [no,go]=barEl.children;
+ if(!on||go.disabled)return;
+ go.textContent='Clear '+many(n,'Parchi');
+ no.onclick=()=>{PICK.set.clear();PICK.page.draw();bar()};
+ go.onclick=()=>{
+  const {name,set}=PICK,ns=PARTIES.get(name).pend.filter(r=>set.has(r.n)).map(r=>r.n);
+  const txt=ns.length>12?ns.slice(0,12).join(', ')+` and ${ns.length-12} more`:ns.join(', ');
+  ask(`Clear ${many(ns.length,'parchi')}?`,`${name}: ${txt}`,'Clear',()=>mark('clear',ns.map(n=>({p:name,n})),go));
+ };
+}
+/* Saves to the ledger. The answer brings the list as it is in the sheet after the change. */
+async function mark(action,items,btn){
+ if(btn)busy(btn,true);
+ const pick=PICK;
+ try{
+  const r=await save(action,{items});
+  if(btn)busy(btn,false);
+  if(pick&&action==='clear')pick.set.clear();
+  take(r.load);bar();haptic();
+  const n=r.changed.length,done=items.filter(x=>r.changed.includes(x.n));
+  if(!n)toast(action==='clear'?'Already cleared':'Already pending');
+  else if(action==='clear')toast(n===1?`Parchi ${r.changed[0]} cleared`:`${n} parchis cleared`,()=>mark('reopen',done));
+  else toast(n===1?`Parchi ${r.changed[0]} is pending again`:`${n} parchis are pending again`);
+ }catch(e){if(btn)busy(btn,false);bar();
+  if(e.net){banner('Not confirmed. Check the list before trying again.');refresh().catch(()=>{})}else fail(e)}
+}
+let TT;
+function toast(t,undo){
+ let b=$('.toast');if(!b){b=document.createElement('div');b.className='toast';b.setAttribute('role','status');document.body.appendChild(b);void b.offsetWidth}
+ b.innerHTML=`<span style="padding:11px 12px 11px 0">${esc(t)}</span>${undo?'<button>Undo</button>':''}`;
+ if(undo)$('button',b).onclick=()=>{b.classList.remove('on');undo()};
+ b.classList.add('on');clearTimeout(TT);TT=setTimeout(()=>b.classList.remove('on'),undo?7000:2800);
+}
+
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+start();steps();
+
+}
+</script>
+</body>
+</html>
