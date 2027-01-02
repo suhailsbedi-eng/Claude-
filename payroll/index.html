@@ -68,6 +68,8 @@ svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-lin
 
 .hdr{font-size:13px;color:var(--label2);text-transform:uppercase;padding:22px 16px 7px;letter-spacing:-.01em;display:flex;justify-content:space-between;gap:12px}
 .hdr .n{text-transform:none;text-align:right}
+.chip{display:inline-flex;align-items:center;gap:3px;min-height:32px;padding:0 12px;border-radius:16px;background:var(--acc-tint);color:var(--acc-text);font-size:15px;font-weight:600;flex:none;position:relative}
+.chip::after{content:'';position:absolute;inset:-6px 0}
 .hint{display:inline-flex;align-items:center;gap:4px;color:var(--acc-text);font-size:15px;font-weight:500}
 .ftr{font-size:13px;color:var(--label2);padding:7px 16px 0;line-height:1.35}
 .group{background:var(--cell);border-radius:14px;overflow:hidden}
@@ -236,6 +238,7 @@ const P={
  staff:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.6 6.5-5.6s5.7 2 6.5 5.6"/><circle cx="17" cy="9" r="2.6"/><path d="M17.5 14.2c2.2.3 3.6 1.9 4 4.3"/>',
  hist:'<path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.5"/><path d="M3.5 3.5v5h5"/><path d="M12 7.5V12l3 2"/>',
  msg:'<path d="M4 20l1.3-3.8A8.3 8.3 0 1 1 8.2 19z"/>',
+ up:'<path d="M12 19V6M6 11.5L12 5.5l6 6"/>',
  close:'<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
  edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
  user:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3"/><path d="M6.4 18.8c1-2.4 3.1-3.8 5.6-3.8s4.6 1.4 5.6 3.8"/>',
@@ -617,7 +620,10 @@ function bindDate(b,id,on){
 /* ---------- people ---------- */
 const active=()=>D.staff.filter(s=>s.active);
 const person=n=>D.staff.find(s=>s.name===n);
-const rate=s=>s.salary?rs(s.salary)+(s.type==='Daily'?' / day':''):'Salary not set';
+/* Staff hold the newest salary. A raise that has not started yet still shows the old one. */
+const nowPay=s=>{const r=(s.raises||[]).find(x=>s.next&&x.from>s.next);return r?r.old:s.salary};
+const payOf=(r,s)=>r.salary===undefined?s.salary:r.salary;
+const rate=s=>s.salary?rs(nowPay(s))+(s.type==='Daily'?' / day':''):'Salary not set';
 const payText=s=>rate(s)+(s.payDay?' · pays on the '+ord(s.payDay):'');
 function personPicker(cur,onPick){
  sheet('Choose Person',(b,close)=>{
@@ -635,12 +641,12 @@ const MARKS={};  // days changed by hand and not saved yet: name -> {date: P, A 
 const RUN={};    // name -> the save that is running
 const calcOf=(name,payDay)=>D.calcs[name+'|'+payDay]||OLDER[name+'|'+payDay];
 function sums(r,s){
- const daily=s.type==='Daily',rate=daily?s.salary:Math.round(s.salary/30);
+ const daily=s.type==='Daily',sal=payOf(r,s),rate=daily?sal:Math.round(sal/30);
  const days=[...r.e].map((e,i)=>{const date=addDays(r.from,i),wd=new Date(date+'T00:00').getDay(),m=r.m[i]==='.'?'':r.m[i],st=m||e;
   return{date,wd,e,m,st,off:!daily&&wd===1&&st!=='P'}}); // Monday is a paid day off
  const here=days.filter(d=>d.st==='P'),absent=days.filter(d=>d.st==='A'&&!d.off).length,thuSun=daily?0:here.filter(d=>d.wd===0||d.wd===4).length;
  return{daily,rate,days,present:here.length,absent,thuSun,none:days.filter(d=>d.st==='N'&&!d.off),
-  base:daily?here.length*rate:r.moved?Math.min(s.salary,days.length*rate):s.salary,cut:daily?0:absent*rate,ot:thuSun*D.otRate};
+  base:daily?here.length*rate:r.moved?Math.min(sal,days.length*rate):sal,cut:daily?0:absent*rate,ot:thuSun*D.otRate};
 }
 function patch(){
  for(const n in MARKS)for(const r of[...Object.values(D.calcs),...Object.values(OLDER)])if(r.name===n)for(const d in MARKS[n]){
@@ -651,7 +657,7 @@ function tapDay(name,payDay,d){
  if(d.e==='F'&&!d.m){banner('This day has not come yet');return}
  const daily=person(name).type==='Daily';
  if(d.off||(d.wd===1&&!daily)){banner('Monday is a paid day off. It does not change the salary.');return}
- const s=person(name),rate=daily?s.salary:Math.round(s.salary/30),extra=!daily&&(d.wd===0||d.wd===4)?' + '+rs(D.otRate)+' overtime':'';
+ const rate=sums(calcOf(name,payDay),person(name)).rate,extra=!daily&&(d.wd===0||d.wd===4)?' + '+rs(D.otRate)+' overtime':'';
  const mark=v=>{(MARKS[name]=MARKS[name]||{})[d.date]=v;show();if(!RUN[name])saveDays(name,payDay).catch(fail)};
  const paid=(calcOf(name,payDay)||{already:[]}).already[0];
  sheet(new Date(d.date+'T00:00').toLocaleDateString('en-IN',{weekday:'long'})+', '+dshort(d.date),(b,close)=>{
@@ -827,7 +833,7 @@ function drawPay(b,ctx,pg){
  <div class="hdr"><span>Salary · हिसाब</span></div>
  <div class="group">
   ${c.daily?`<div class="rowi"><div class="main">Days here<div class="st">${many(c.present,'day')} × ${rs(c.rate)}</div></div><div class="money">${rs(c.base)}</div></div>`:`
-  <div class="rowi"><div class="main">${r.moved?`Salary<div class="st">${many(c.days.length,'day')} × ${rs(c.rate)}</div>`:'Monthly salary'}</div><div class="money">${rs(c.base)}</div></div>
+  <div class="rowi"><div class="main">${r.moved?`Salary<div class="st">${many(c.days.length,'day')} × ${rs(c.rate)}</div>`:'Monthly salary'}</div><button class="chip" data-raise>${ic('up',14)}Increase</button><div class="money">${rs(c.base)}</div></div>
   <div class="rowi"><div class="main">Absent<div class="st">${many(c.absent,'day')} × ${rs(c.rate)}</div></div><div class="money" style="color:${c.cut?'var(--red)':'var(--label2)'}">${signed(-c.cut)}</div></div>
   <div class="rowi"><div class="main">Overtime<div class="st">${c.thuSun} Thu/Sun × ${rs(D.otRate)}${ctx.ot?'':' · already given'}</div></div><div class="money" style="${ctx.ot?'':'color:var(--label2);text-decoration:line-through'}">${signed(c.ot)}</div><button class="switch" role="switch" aria-label="Add overtime" aria-checked="${ctx.ot}" id="ots"></button></div>`}
   <div class="rowi"><label class="main" for="px" style="flex:none">Extra</label><div class="seg pm" id="pm"></div><input id="px" inputmode="numeric" autocomplete="off" placeholder="₹0" value="${money(ctx.extra)}" aria-label="Extra amount"></div>
@@ -841,6 +847,7 @@ function drawPay(b,ctx,pg){
   <label class="rowi"><div class="main" style="flex:none">Note</div>${noteField('pnote',ctx.note)}</label></div>
  <div style="margin-top:22px"><button class="btn pri" id="psave">${paid?'Pay Again':'Mark as Paid'}</button></div>`;
  step();bindDays(b,c,s.name,d);
+ if($('[data-raise]',b))$('[data-raise]',b).onclick=()=>raiseSheet(s.name,d);
  const out=$('#pnet',b),total=()=>{out.textContent=rs(net());$('#perr',b).textContent=wrong();out.style.color=wrong()?'var(--red)':''};
  const again=()=>{pg.draw();const x=$('#pnet',pg.el);if(x)x.classList.add('bump')};
  total();
@@ -896,18 +903,53 @@ function pushStaff(name){
   b.innerHTML=`<div style="text-align:center;padding:4px 0 0">${avatar(s.name,'xl')}<div style="font-size:26px;font-weight:700;margin-top:10px">${esc(s.name)} ${s.active?'':'<span class="cap gy">Left</span>'}</div>
    <div style="color:var(--label2);font-size:15px">${s.off?'Not on the staff list':payText(s)}</div></div>
   <div class="acts"><button class="act" data-a="pay" ${s.payDay?'':'disabled'}>${ic('pay',22)}Pay</button><button class="act" data-a="adv">${ic('adv',22)}Advance</button><button class="act" data-a="msg">${ic('msg',22)}Message</button><button class="act" data-a="edit">${ic(s.off?'plus':'edit',22)}${s.off?'Add':'Edit'}</button></div>
-  <div class="group" style="margin-top:22px"><div class="rowi"><div class="main">Advance pending</div><div class="money" style="font-size:20px">${rs(s.balance)}</div></div>
+  <div class="group" style="margin-top:22px">${s.off?'':`<button class="rowi" data-a="raise"><div class="main">Salary${later(s)?`<div class="st">${later(s)}</div>`:''}</div><div class="money">${s.salary?rate(s):'Not set'}</div><span class="chip">${ic('up',14)}${s.salary?'Increase':'Set'}</span></button>`}<div class="rowi"><div class="main">Advance pending</div><div class="money" style="font-size:20px">${rs(s.balance)}</div></div>
    <div class="rowi"><div class="main">WhatsApp</div><div class="val">${esc(s.phone)||'Not saved'}</div></div>
    ${s.off?'':`<div class="rowi"><div class="main">eTime code</div><div class="val">${esc(s.codes)||'Not set'}</div></div>`}</div>
   ${s.notes?`<div class="ftr">${esc(s.notes)}</div>`:''}
   ${c?`<div class="hdr"><span>Attendance</span><span class="n">${RUN[name]?'Saving…':HINT}</span></div>
   <div class="group">${calendar(c)}</div><div class="ftr">This pay month, ${dshort(r.from)} – ${dshort(r.to)}. Tap Pay to work out the salary.</div>${lateNote()}`:''}
   <div class="hdr"><span>History</span></div>${histRows(h,false)}`;
-  $$('[data-a]',b).forEach(x=>x.onclick=()=>({pay:()=>pushPay(name),adv:()=>{if(ADV.name!==name)ADV=newAdv(name);goTab('adv')},msg:()=>waSheet({name}),edit:()=>editStaff(s)})[x.dataset.a]());
+  $$('[data-a]',b).forEach(x=>x.onclick=()=>({pay:()=>pushPay(name),adv:()=>{if(ADV.name!==name)ADV=newAdv(name);goTab('adv')},msg:()=>waSheet({name}),edit:()=>editStaff(s),raise:()=>raiseSheet(name)})[x.dataset.a]());
   if(c)bindDays(b,c,name,s.next);
   bindHist(b,h);
  });
  pg.saved=()=>pg.draw();
+}
+const later=s=>(s.raises||[]).filter(x=>s.next&&x.from>s.next).map(x=>rs(x.now)+' from pay day '+dlong(x.from)).join('<br>');
+/* A raise, with the first pay day it counts for. Without D.raises the server is the older one, which knows only one salary. */
+function raiseSheet(name,at){
+ const s=person(name),daily=s.type==='Daily',old=s.salary,after=s.payDay&&moveMonth(s.next,s.payDay,1);
+ const days=D.raises&&s.payDay?[...s.due,s.next,after]:[];
+ let val='',from=days.includes(at)?at:s.next;
+ sheet(old?'Increase Salary':'Set Salary',(b,close,sh)=>{
+  const worked=d=>{const r=calcOf(name,d),a=r?r.from:moveMonth(d,s.payDay,-1),z=r?r.to:addDays(d,-1);return daily?`Work from ${dshort(a)} to ${dshort(z)}`:`For ${dshort(a)} – ${dshort(z)}`};
+  b.innerHTML=`<div class="group" style="margin-top:8px"><div class="rowi"><div class="main">${esc(name)}<div class="st">${later(s)?'Already increased to':'Salary now'}</div></div><div class="money">${old?rs(old)+(daily?' / day':''):'Not set'}</div></div>
+   <label class="rowi"><div class="main" style="flex:none">New salary</div><input id="rn" inputmode="numeric" autocomplete="off" placeholder="₹0"></label></div>
+  ${old?`<div class="pills left">${(daily?[20,50,100]:[500,1000,2000]).map(v=>`<button class="pill" data-v="${v}">+${rs(v)}</button>`).join('')}</div>`:''}
+  <div class="ftr" id="rd" role="status"></div>
+  ${days.length?`<div class="hdr"><span>Starts from</span></div><div class="group" id="rf"></div><div class="ftr">Salaries before this stay the same.</div>`
+   :`<div class="ftr">${s.due.length?`The salary due on ${s.due.map(dshort).join(' and ')} is not paid yet, so it will also use the new amount. If the increase should start later, pay that salary first.`:s.payDay?`It starts with the salary due on ${dlong(s.next)}. Salaries already paid stay the same.`:'Salaries already paid stay the same.'}</div>`}`;
+  const say=()=>{const d=val-old,t=[];
+   if(+val){if(old&&d)t.push(rs(Math.abs(d))+(d>0?' more':' less')+(daily?' a day.':' a month.'));if(!daily)t.push(`One absent day will cut ${rs(Math.round(val/30))}.`)}
+   $('#rd',b).textContent=t.join(' ')};
+  amountField($('#rn',b),v=>{val=v;say()});
+  $$('.pill',b).forEach(x=>x.onclick=()=>{haptic();val=String((+val||old)+ +x.dataset.v);$('#rn',b).value=money(val);say()});
+  const pick=()=>{if(!days.length)return;
+   $('#rf',b).innerHTML=days.map(d=>`<button class="rowi" data-d="${d}" ${d===from?'aria-current="true"':''}><div class="main">Pay day ${dlong(d)}<div class="st">${worked(d)}</div></div>${d===from?`<span style="color:var(--acc-text)">${ic('check',22)}</span>`:''}</button>`).join('');
+   $$('[data-d]',b).forEach(x=>x.onclick=()=>{haptic();from=x.dataset.d;pick()})};
+  pick();
+  $('[data-save]',sh).onclick=async e=>{
+   if(!+val){banner('Type the new salary');return}
+   if(+val===old&&!days.length){close();return}
+   const btn=e.currentTarget;busy(btn,true);
+   try{
+    await save(...(days.length?['raise',{name,salary:+val,from,old}]:['saveStaff',{oldName:name,set:{salary:val}}]));
+    for(const k in OLDER)if(OLDER[k].name===name)delete OLDER[k];
+    close();hud('Salary '+rs(val));show();
+   }catch(er){fail(er);busy(btn,false)}
+  };
+ },{right:'<button class="navbtn" data-save style="font-weight:600">Save</button>'});
 }
 function editStaff(s){
  const isNew=!s||s.off,was=s||{name:'',codes:'',type:'Monthly',salary:'',payDay:'',phone:'',active:true,notes:''};
@@ -920,7 +962,7 @@ function editStaff(s){
   <div class="group"><div class="rowi"><div class="seg" id="et"></div></div>
    <label class="rowi"><div class="main" style="flex:none" id="esl"></div><input id="es" inputmode="numeric" autocomplete="off" value="${money(digits(was.salary||''))}" placeholder="₹0"></label>
    <label class="rowi"><div class="main" style="flex:none">Pay day of the month</div><input id="ep" inputmode="numeric" autocomplete="off" maxlength="2" value="${esc(was.payDay||'')}" placeholder="1 to 31"></label></div>
-  <div class="ftr">A new salary counts for every month that is not paid yet, including this one.</div>
+  <div class="ftr">${isNew?'The pay day is the date the salary is given each month.':'Change the salary here only to correct a mistake. For a raise, use Increase on the person’s page.'}</div>
   <div class="hdr"><span>Other</span></div>
   <div class="group"><label class="rowi"><div class="main" style="flex:none">eTime code</div><input id="ec" ${TYPED} autocapitalize="off" value="${esc(was.codes)}" placeholder="e.g. 0004"></label>
    <label class="rowi"><div class="main" style="flex:none">Notes</div>${noteField('eo',was.notes)}</label>
