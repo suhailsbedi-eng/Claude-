@@ -68,6 +68,7 @@ svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-lin
 
 .hdr{font-size:13px;color:var(--label2);text-transform:uppercase;padding:22px 16px 7px;letter-spacing:-.01em;display:flex;justify-content:space-between;gap:12px}
 .hdr .n{text-transform:none;text-align:right}
+.hint{display:inline-flex;align-items:center;gap:4px;color:var(--acc-text);font-size:15px;font-weight:500}
 .ftr{font-size:13px;color:var(--label2);padding:7px 16px 0;line-height:1.35}
 .group{background:var(--cell);border-radius:14px;overflow:hidden}
 .rowi{position:relative;display:flex;align-items:center;gap:12px;min-height:48px;padding:8px 16px;width:100%;text-align:left;background:var(--cell);transition:background .15s}
@@ -138,6 +139,7 @@ button.rowi:active{background:var(--cell-hi)}
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;padding:12px}
 .cal .h{font-size:12px;color:var(--label2);text-align:center;font-weight:500;padding-bottom:2px}
 .day{aspect-ratio:1;max-height:46px;margin:0 auto;width:100%;max-width:46px;border-radius:50%;display:grid;place-items:center;font-size:16px;font-weight:500;position:relative;transition:transform .2s var(--spring)}
+.dot{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:#fff;flex:none}
 .day:active{transform:scale(.85)}
 .day.P{background:var(--acc-tint);color:var(--acc-text)}.day.A{background:#d70015;color:#fff}.day.O{color:var(--label2)}.day.N{background:var(--orange-tint);color:var(--orange)}.day.F{color:var(--label3)}
 .day.ts::after{content:"";position:absolute;bottom:3px;width:5px;height:5px;border-radius:50%;background:var(--acc-text)}
@@ -234,6 +236,7 @@ const P={
  staff:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.6 6.5-5.6s5.7 2 6.5 5.6"/><circle cx="17" cy="9" r="2.6"/><path d="M17.5 14.2c2.2.3 3.6 1.9 4 4.3"/>',
  hist:'<path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.5"/><path d="M3.5 3.5v5h5"/><path d="M12 7.5V12l3 2"/>',
  msg:'<path d="M4 20l1.3-3.8A8.3 8.3 0 1 1 8.2 19z"/>',
+ close:'<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
  edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
  user:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3"/><path d="M6.4 18.8c1-2.4 3.1-3.8 5.6-3.8s4.6 1.4 5.6 3.8"/>',
  back:'<path d="M15 4l-8 8 8 8"/>',next:'<path d="M9 4l8 8-8 8"/>',plus:'<path d="M12 5v14M5 12h14"/>',
@@ -648,11 +651,17 @@ function tapDay(name,payDay,d){
  if(d.e==='F'&&!d.m){banner('This day has not come yet');return}
  const daily=person(name).type==='Daily';
  if(d.off||(d.wd===1&&!daily)){banner('Monday is a paid day off. It does not change the salary.');return}
- haptic();
- const o=d.e==='P'?['A','']:d.e==='A'?['P','']:daily?['P','A','']:['A','P','']; // no record: the first tap is what changes the salary
- (MARKS[name]=MARKS[name]||{})[d.date]=o[(o.indexOf(d.m)+1)%o.length];
- show();
- if(!RUN[name])saveDays(name,payDay).catch(fail);
+ const s=person(name),rate=daily?s.salary:Math.round(s.salary/30),extra=!daily&&(d.wd===0||d.wd===4)?' + '+rs(D.otRate)+' overtime':'';
+ const mark=v=>{(MARKS[name]=MARKS[name]||{})[d.date]=v;show();if(!RUN[name])saveDays(name,payDay).catch(fail)};
+ const paid=(calcOf(name,payDay)||{already:[]}).already[0];
+ sheet(new Date(d.date+'T00:00').toLocaleDateString('en-IN',{weekday:'long'})+', '+dshort(d.date),(b,close)=>{
+  const row=(v,icon,color,title,sub)=>`<button class="rowi av" data-v="${v}" ${d.st===v?'aria-current="true"':''}><span class="dot" style="background:${color}">${ic(icon,20)}</span><div class="main"><div class="ttl">${title}</div><div class="st">${sub}</div></div>${d.st===v?`<span style="color:var(--acc-text)">${ic('check',22)}</span>`:''}</button>`;
+  b.innerHTML=`<div class="group" style="margin-top:8px">${row('P','check','var(--acc)','Present · आए',daily?rs(rate)+' is paid':'Full day'+extra)}${row('A','close','#d70015','Absent · नहीं आए',daily?'This day is not paid':rs(rate)+' is cut')}</div>
+  ${d.m&&d.e!=='P'&&d.e!=='A'?'<div style="margin-top:10px"><button class="btn plain" data-back>Undo My Change</button></div>':''}
+  <div class="ftr" style="text-align:center">${d.e==='P'?'eTime says present.':d.e==='A'?'eTime says absent.':'eTime has no record for this day.'}${d.m?' Changed by hand to '+DAYWORD[d.m]+'.':''}${paid?'<br>This month is already paid. A change here does not change what was paid.':''}</div>`;
+  $$('[data-v]',b).forEach(x=>x.onclick=()=>{close();const v=x.dataset.v;if(v!==d.st)mark(v===d.e?'':v)});
+  if($('[data-back]',b))$('[data-back]',b).onclick=()=>{close();mark('')};
+ });
 }
 /* Saves tapped days in the background. Days tapped while a save is running go together in the next one. */
 function saveDays(name,payDay){
@@ -673,6 +682,7 @@ function saveDays(name,payDay){
   }finally{delete RUN[name];if(D)STACK.forEach(p=>p.saved&&p.saved())}
  })();
 }
+const HINT=`<span class="hint">${ic('edit',14)}Tap a day to change it</span>`;
 const DAYWORD={P:'present',A:'absent',O:'paid day off',N:'no record',F:'not yet'};
 function calendar(c,name){
  const lead=(c.days[0].wd+6)%7;
@@ -811,7 +821,7 @@ function drawPay(b,ctx,pg){
  if(!s.codes)notes.push('<div class="note"><b>No eTime code.</b> Attendance is not counted until you add it in Edit.</div>');
  else if(c.none.length)notes.push(`<div class="note"><b>No record for ${many(c.none.length,'day')}</b>${c.none.length<8?' ('+c.none.map(x=>dshort(x.date)).join(', ')+')':''}. ${c.daily?'They are not paid. Tap a day if the person was here.':'They are not cut. Tap a day if the person was absent.'}</div>`);
  b.innerHTML=head+notes.join('')+`
- <div class="hdr"><span>Attendance</span><span class="n">${RUN[s.name]?'Saving…':'Tap a day to change'}</span></div>
+ <div class="hdr"><span>Attendance</span><span class="n">${RUN[s.name]?'Saving…':HINT}</span></div>
  <div class="group">${calendar(c)}</div>
  ${r.moved?`<div class="ftr">Starts on ${dshort(r.from)} because the days before are already paid. Only these ${many(c.days.length,'day')} are counted.</div>`:''}
  <div class="hdr"><span>Salary · हिसाब</span></div>
@@ -890,8 +900,8 @@ function pushStaff(name){
    <div class="rowi"><div class="main">WhatsApp</div><div class="val">${esc(s.phone)||'Not saved'}</div></div>
    ${s.off?'':`<div class="rowi"><div class="main">eTime code</div><div class="val">${esc(s.codes)||'Not set'}</div></div>`}</div>
   ${s.notes?`<div class="ftr">${esc(s.notes)}</div>`:''}
-  ${c?`<div class="hdr"><span>Attendance</span><span class="n">${RUN[name]?'Saving…':dshort(r.from)+' – '+dshort(r.to)}</span></div>
-  <div class="group">${calendar(c)}</div><div class="ftr">This pay month so far. Tap a day to change it. Tap Pay to work out the salary.</div>${lateNote()}`:''}
+  ${c?`<div class="hdr"><span>Attendance</span><span class="n">${RUN[name]?'Saving…':HINT}</span></div>
+  <div class="group">${calendar(c)}</div><div class="ftr">This pay month, ${dshort(r.from)} – ${dshort(r.to)}. Tap Pay to work out the salary.</div>${lateNote()}`:''}
   <div class="hdr"><span>History</span></div>${histRows(h,false)}`;
   $$('[data-a]',b).forEach(x=>x.onclick=()=>({pay:()=>pushPay(name),adv:()=>{if(ADV.name!==name)ADV=newAdv(name);goTab('adv')},msg:()=>waSheet({name}),edit:()=>editStaff(s)})[x.dataset.a]());
   if(c)bindDays(b,c,name,s.next);
